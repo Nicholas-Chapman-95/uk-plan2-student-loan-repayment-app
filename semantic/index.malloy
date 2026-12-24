@@ -1,0 +1,6 @@
+// Public Malloy semantic layer entrypoint.
+// All curated models are built strictly over public dbt marts via 001_bases/ and 002_transforms/.
+
+import { uk_macro__ons_macro_monthly } from '003_models/uk_macro/ons_macro_monthly.malloy'
+import { plan2__policy_monthly } from '003_models/plan2/plan2_policy_monthly.malloy'
+import { plan2__policy_intervals } from '003_models/plan2/plan2_policy_intervals.malloy'

@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_govuk__plan2_thresholds
+    description: "1:1 cleaned and typed GOV.UK Plan 2 repayment threshold rows (no joins or historical upper-threshold backfill). Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: plan_code
+        description: "Student loan plan identifier (`plan_2`)."
+        data_tests: [not_null]
+      - name: valid_from
+        description: "Inclusive start date of the UK tax-year threshold window (typically 6 April)."
+        data_tests: [not_null, unique]
+      - name: valid_to
+        description: "Inclusive end date of the threshold window (typically 5 April)."
+        data_tests: [not_null]
+      - name: lower_threshold_gbp
+        description: "Annual lower repayment threshold in GBP (9% PAYE begins above this amount)."
+        data_tests: [not_null]
+      - name: upper_threshold_gbp
+        description: "Annual upper interest-rate threshold in GBP where published directly on GOV.UK (null for historical years prior to 2026–27)."
+      - name: monthly_threshold_gbp
+        description: "Monthly PAYE threshold in GBP."
+      - name: weekly_threshold_gbp
+        description: "Weekly PAYE threshold in GBP."
+      - name: source_section
+        description: "GOV.UK page section from which the row was parsed."
+      - name: source_url
+        description: "Canonical GOV.UK guidance URL."
+        data_tests: [not_null]
+      - name: source_updated_at
+        description: "Upstream GOV.UK public_updated_at ISO timestamp."

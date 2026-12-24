@@ -1,0 +1,63 @@
+import { marts__fct_ons_macro_monthly_table } from '../../001_bases/marts/fct_ons_macro_monthly.malloy'
+import { ons_macro_annual_rollup } from '../../002_transforms/uk_macro/ons_macro_annual.malloy'
+
+#(doc) Curated monthly UK macroeconomic semantic model over dbt mart fct_ons_macro_monthly (1989–present).
+source: uk_macro__ons_macro_monthly is marts__fct_ons_macro_monthly_table extend {
+  primary_key: period_date
+
+  #(doc) Calendar-year ONS summary joined for annual context alongside monthly observations.
+  join_one: annual_summary is ons_macro_annual_rollup
+    on calendar_year = annual_summary.calendar_year
+
+  measure:
+    #(doc) Count of observed monthly periods.
+    months_observed is count()
+    #(doc) Mean Retail Prices Index (ONS CZBH) 12-month percentage change.
+    avg_rpi_pct is rpi_yoy_pct.avg()
+    #(doc) Mean CPIH (ONS L55O) 12-month percentage change.
+    avg_cpih_pct is cpih_yoy_pct.avg()
+    #(doc) Mean UK Average Weekly Earnings total pay (ONS KAC3) 12-month percentage change.
+    avg_awe_growth_pct is awe_yoy_pct.avg()
+    #(doc) Mean real wage growth (KAC3 minus CPIH) in percentage points.
+    avg_real_wage_growth_pp is real_wage_growth_pp.avg()
+    #(doc) Mean wedge between RPI and CPIH in percentage points.
+    avg_rpi_cpih_wedge_pp is rpi_cpih_wedge_pp.avg()
+    #(doc) Peak observed RPI 12-month percentage change.
+    peak_rpi_pct is rpi_yoy_pct.max()
+    #(doc) Peak observed UK wage growth 12-month percentage change.
+    peak_awe_growth_pct is awe_yoy_pct.max()
+
+  view: trailing_20y_benchmarks is {
+    where: is_trailing_20y_window = true
+    aggregate:
+      months_observed
+      avg_rpi_pct
+      avg_cpih_pct
+      avg_awe_growth_pct
+      avg_real_wage_growth_pp
+      avg_rpi_cpih_wedge_pp
+  }
+
+  view: trailing_10y_benchmarks is {
+    where: is_trailing_10y_window = true
+    aggregate:
+      months_observed
+      avg_rpi_pct
+      avg_cpih_pct
+      avg_awe_growth_pct
+      avg_real_wage_growth_pp
+      avg_rpi_cpih_wedge_pp
+  }
+
+  view: annual_macro_history is {
+    where: calendar_year >= 2012
+    group_by: calendar_year
+    aggregate:
+      avg_rpi_pct
+      avg_cpih_pct
+      avg_awe_growth_pct
+      avg_real_wage_growth_pp
+      avg_rpi_cpih_wedge_pp
+    order_by: calendar_year asc
+  }
+}

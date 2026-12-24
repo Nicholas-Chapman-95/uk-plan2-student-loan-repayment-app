@@ -2,13 +2,20 @@ name: Scheduled GOV.UK & ONS Data Refresh
 
 on:
   schedule:
-    # Run monthly on the 20th (after ONS inflation/earnings & Apr/Sep GOV.UK updates)
-    - cron: "0 7 20 * *"
+    # Weekly on Thursdays at 09:00 UTC:
+    # Catches ONS LMS (Tuesdays) & MM23 CPIH/RPI (3rd Wednesdays) within 24-48h,
+    # and catches 6 April threshold / 1 September RPI / ad-hoc PMR cap updates within days.
+    - cron: "0 9 * * 4"
   workflow_dispatch:
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
 
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   refresh-data:
@@ -28,19 +35,28 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync
-          cd semantic && npm ci --no-audit --no-fund
+          uv sync --frozen
+          (cd semantic && npm ci --no-audit --no-fund)
+          (cd web && npm ci --no-audit --no-fund)
 
-      - name: Fetch live GOV.UK & ONS data and rebuild all data layers
+      - name: Fetch live GOV.UK & ONS data and run parser tests
+        id: ingest
         run: |
-          uv run python -m ingestion.run_ingestion
+          uv run ruff check ingestion/
+          uv run python -m ingestion.run_ingestion --github-output "$GITHUB_OUTPUT"
           uv run pytest -v
+
+      - name: Rebuild dbt marts, Malloy semantic layer, and web bundle (only when upstream data changed)
+        if: steps.ingest.outputs.data_changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
           mkdir -p data/warehouse
-          cd dbt && uv run dbt build --profiles-dir .
-          cd .. && uv run python dbt/scripts/export_artifacts.py
-          cd semantic && npm run build
+          (cd dbt && uv run dbt build --profiles-dir .)
+          uv run python dbt/scripts/export_artifacts.py
+          (cd semantic && npm run build)
+          (cd web && npm run build)
 
       - name: Open PR if upstream GOV.UK or ONS data changed
+        if: steps.ingest.outputs.data_changed == 'true' || github.event_name == 'workflow_dispatch'
         uses: peter-evans/create-pull-request@v7
         with:
           commit-message: "chore(data): refresh GOV.UK Plan 2 & ONS macro datasets"
@@ -48,7 +64,17 @@ jobs:
           title: "Automated GOV.UK & ONS Plan 2 Data Refresh"
           body: |
             Automated refresh triggered by `refresh-data.yml`.
-            - Re-ingested official GOV.UK Content API & ONS MM23 JSON series
-            - Passed Layer 1 parser regression tests
-            - Passed all dbt SCD Type 2 & GOV.UK worked-example reconciliation tests
-            - Re-validated Malloy semantic layer & exported updated Parquet artifacts
+            - Re-ingested official GOV.UK Content API & ONS MM23/LMS JSON series with schema validation
+            - Passed `ruff` lint and rollover-safe Layer 1 parser & adversarial tests
+            - Passed all dbt sources, staging, intermediate, mart, and reconciliation tests
+            - Validated Malloy semantic layer and production Vite web bundle
+
+      - name: Notify via GitHub Issue if refresh failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "Scheduled GOV.UK / ONS data refresh failed" \
+            --body "Workflow run failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --label "bug" || true

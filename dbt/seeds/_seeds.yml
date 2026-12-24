@@ -1,0 +1,28 @@
+version: 2
+
+seeds:
+  - name: seed_plan2_upper_thresholds_historical
+    description: "Cited statutory UK Plan 2 upper interest thresholds (2016–2025) from annual SLC/DfE Written Ministerial Statements not listed in the GOV.UK historical lower-threshold table."
+    columns:
+      - name: plan_code
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null, unique]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: upper_threshold_gbp
+        data_tests: [not_null]
+      - name: source_citation
+        data_tests: [not_null]
+
+  - name: seed_govuk_paye_worked_examples
+    description: "Official GOV.UK & SLC Manage Your Student Loan Balance monthly PAYE deduction examples used to test whole-pound floor rounding."
+    columns:
+      - name: example_id
+        data_tests: [not_null, unique]
+      - name: monthly_income_gbp
+        data_tests: [not_null]
+      - name: annual_threshold_gbp
+        data_tests: [not_null]
+      - name: expected_monthly_repayment_gbp
+        data_tests: [not_null]

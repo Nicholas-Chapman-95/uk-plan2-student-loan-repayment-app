@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: int_plan2__policy_intervals
+    description: "SCD Type 2 effective-dated Plan 2 policy intervals uniting 6 April threshold changes, 1 September RPI resets, and ad-hoc PMR caps. Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: interval_seq
+        data_tests: [not_null, unique]
+      - name: valid_from
+        data_tests: [not_null, unique]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: min_rate_pct
+        data_tests: [not_null]
+      - name: max_rate_pct
+        data_tests: [not_null]

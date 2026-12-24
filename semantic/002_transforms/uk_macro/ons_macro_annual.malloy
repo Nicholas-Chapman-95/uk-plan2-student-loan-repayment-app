@@ -1,0 +1,13 @@
+import { marts__fct_ons_macro_monthly_table } from '../../001_bases/marts/fct_ons_macro_monthly.malloy'
+
+// One row per calendar year summarizing official ONS RPI, CPIH, and UK wage growth.
+source: ons_macro_annual_rollup is marts__fct_ons_macro_monthly_table -> {
+  group_by: calendar_year
+  aggregate:
+    months_observed is count()
+    annual_avg_rpi_pct is rpi_yoy_pct.avg()
+    annual_avg_cpih_pct is cpih_yoy_pct.avg()
+    annual_avg_awe_growth_pct is awe_yoy_pct.avg()
+    annual_avg_real_wage_growth_pp is real_wage_growth_pp.avg()
+    annual_avg_rpi_cpih_wedge_pp is rpi_cpih_wedge_pp.avg()
+}

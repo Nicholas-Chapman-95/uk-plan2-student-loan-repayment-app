@@ -1,8 +1,8 @@
 -- =============================================================================
 -- Single Source of Truth: UK Plan 2 Student Loan DuckDB SQL Macros
 -- Executed identically by:
---   1. dbt Core + dbt-duckdb (GOV.UK reconciliation tests)
---   2. DuckDB-WASM in the browser (live repayment projection)
+--   1. dbt Core + dbt-duckdb (GOV.UK & accounting invariant tests)
+--   2. DuckDB-WASM in the browser (live repayment & overpayment projection)
 -- =============================================================================
 
 -- 1. Plan 2 Sliding-Scale Variable Interest Rate with Optional PMR Cap
@@ -13,14 +13,20 @@ CREATE OR REPLACE MACRO plan2_uncapped_interest_rate_pct(
     upper_threshold,
     rpi_pct
 ) AS (
-    rpi_pct + 3.0 * LEAST(
-        1.0,
-        GREATEST(
-            0.0,
-            (CAST(annual_income AS DOUBLE) - CAST(lower_threshold AS DOUBLE))
-            / NULLIF(CAST(upper_threshold AS DOUBLE) - CAST(lower_threshold AS DOUBLE), 0.0)
-        )
-    )
+    CASE
+        WHEN rpi_pct IS NULL OR annual_income IS NULL OR lower_threshold IS NULL OR upper_threshold IS NULL THEN NULL
+        WHEN CAST(upper_threshold AS DOUBLE) <= CAST(lower_threshold AS DOUBLE) THEN
+            CAST(rpi_pct AS DOUBLE) + CASE WHEN CAST(annual_income AS DOUBLE) > CAST(lower_threshold AS DOUBLE) THEN 3.0 ELSE 0.0 END
+        ELSE
+            CAST(rpi_pct AS DOUBLE) + 3.0 * LEAST(
+                1.0,
+                GREATEST(
+                    0.0,
+                    (CAST(annual_income AS DOUBLE) - CAST(lower_threshold AS DOUBLE))
+                    / (CAST(upper_threshold AS DOUBLE) - CAST(lower_threshold AS DOUBLE))
+                )
+            )
+    END
 );
 
 CREATE OR REPLACE MACRO plan2_effective_interest_rate_pct(
@@ -31,6 +37,7 @@ CREATE OR REPLACE MACRO plan2_effective_interest_rate_pct(
     pmr_cap_pct
 ) AS (
     CASE
+        WHEN rpi_pct IS NULL THEN NULL
         WHEN pmr_cap_pct IS NOT NULL THEN
             LEAST(
                 CAST(pmr_cap_pct AS DOUBLE),
@@ -75,8 +82,10 @@ CREATE OR REPLACE MACRO plan2_projected_threshold(
     END
 );
 
--- 4. Clean Monthly Plan 2 Repayment Trajectory (PAYE mandatory deductions, £0 voluntary overpayments)
---    Runs from p_start_date until either balance reaches £0 or the 30-year write-off April arrives.
+-- 4. Monthly Plan 2 Repayment Trajectory (tracks BOTH Active Strategy w/ optional overpayments
+--    AND the PAYE-only Baseline in parallel).
+--    Precomputes the deterministic monthly schedule once via range(), keeping the recursive
+--    balance recurrence free of LATERAL joins.
 CREATE OR REPLACE MACRO simulate_plan2_monthly(
     p_start_balance,
     p_start_salary,
@@ -87,37 +96,125 @@ CREATE OR REPLACE MACRO simulate_plan2_monthly(
     p_future_cpih,
     p_threshold_policy,
     p_threshold_growth,
+    p_lump_sum,
+    p_monthly_overpay,
     p_active_lower,
     p_active_upper,
     p_active_rpi_pct,
     p_active_cap_pct,
     p_active_cap_end_date
 ) AS TABLE (
-    WITH RECURSIVE horizon AS (
+    WITH RECURSIVE horizon AS MATERIALIZED (
         SELECT
-            GREATEST(0.0, CAST(p_start_balance AS DOUBLE)) AS start_balance,
+            CASE WHEN CAST(p_start_balance AS DOUBLE) <= 0.01 THEN 0.0 ELSE CAST(p_start_balance AS DOUBLE) END AS start_balance,
             GREATEST(0.0, CAST(p_start_salary AS DOUBLE)) AS start_salary,
-            CAST(p_start_date AS DATE) AS start_date,
-            -- First due to repay: April following graduation; write-off: 30 years after that April
-            MAKE_DATE(CAST(p_graduation_year AS INTEGER) + 31, 4, 1) AS write_off_date,
+            date_trunc('month', CAST(p_start_date AS DATE))::DATE AS start_date,
+            MAKE_DATE(CAST(p_graduation_year AS INTEGER) + 1, 4, 1) AS repayment_start_date,
             CAST(p_salary_growth AS DOUBLE) AS salary_growth,
             CAST(p_future_rpi AS DOUBLE) AS future_rpi,
             CAST(p_future_cpih AS DOUBLE) AS future_cpih,
             CAST(p_threshold_policy AS VARCHAR) AS threshold_policy,
             CAST(p_threshold_growth AS DOUBLE) AS threshold_growth,
+            GREATEST(0.0, CAST(p_lump_sum AS DOUBLE)) AS lump_sum,
+            GREATEST(0.0, CAST(p_monthly_overpay AS DOUBLE)) AS monthly_overpay,
             CAST(p_active_lower AS DOUBLE) AS active_lower,
             CAST(p_active_upper AS DOUBLE) AS active_upper,
             CAST(p_active_rpi_pct AS DOUBLE) AS active_rpi_pct,
             CAST(p_active_cap_pct AS DOUBLE) AS active_cap_pct,
-            CAST(p_active_cap_end_date AS DATE) AS active_cap_end_date,
+            CAST(p_active_cap_end_date AS DATE) AS active_rate_end_date,
             GREATEST(
                 0,
                 CAST(
-                    (CAST(p_graduation_year AS INTEGER) + 31 - EXTRACT(YEAR FROM CAST(p_start_date AS DATE))) * 12
-                    + (4 - EXTRACT(MONTH FROM CAST(p_start_date AS DATE)))
+                    (CAST(p_graduation_year AS INTEGER) + 31 - EXTRACT(YEAR FROM date_trunc('month', CAST(p_start_date AS DATE)))) * 12
+                    + (4 - EXTRACT(MONTH FROM date_trunc('month', CAST(p_start_date AS DATE))))
                     AS INTEGER
                 )
             ) AS total_months
+    ),
+    step0_policy AS MATERIALIZED (
+        SELECT
+            h.*,
+            CASE
+                WHEN EXTRACT(MONTH FROM h.start_date) >= 4 THEN EXTRACT(YEAR FROM h.start_date)
+                ELSE EXTRACT(YEAR FROM h.start_date) - 1
+            END::INTEGER AS start_tax_year,
+            plan2_projected_threshold(
+                h.active_lower,
+                CASE WHEN EXTRACT(MONTH FROM h.start_date) >= 4 THEN EXTRACT(YEAR FROM h.start_date) ELSE EXTRACT(YEAR FROM h.start_date) - 1 END::INTEGER,
+                h.threshold_policy,
+                h.threshold_growth
+            ) AS start_lower,
+            plan2_projected_threshold(
+                h.active_upper,
+                CASE WHEN EXTRACT(MONTH FROM h.start_date) >= 4 THEN EXTRACT(YEAR FROM h.start_date) ELSE EXTRACT(YEAR FROM h.start_date) - 1 END::INTEGER,
+                h.threshold_policy,
+                h.threshold_growth
+            ) AS start_upper
+        FROM horizon h
+    ),
+    schedule_base AS (
+        SELECT
+            gs.step_month::INTEGER AS step_month,
+            CAST(h.start_date + INTERVAL (gs.step_month) MONTH AS DATE) AS month_date,
+            CASE
+                WHEN EXTRACT(MONTH FROM (h.start_date + INTERVAL (gs.step_month) MONTH)) >= 4
+                THEN EXTRACT(YEAR FROM (h.start_date + INTERVAL (gs.step_month) MONTH))
+                ELSE EXTRACT(YEAR FROM (h.start_date + INTERVAL (gs.step_month) MONTH)) - 1
+            END::INTEGER AS tax_year,
+            h.start_salary * POWER(1.0 + h.salary_growth, FLOOR((gs.step_month - 1) / 12.0)) AS annual_salary,
+            POWER(1.0 + h.future_cpih, gs.step_month / 12.0) AS cpih_deflator,
+            (gs.step_month = h.total_months) AS is_wo,
+            (CAST(h.start_date + INTERVAL (gs.step_month) MONTH AS DATE) < h.repayment_start_date) AS is_in_study,
+            h.monthly_overpay,
+            h.active_lower,
+            h.active_upper,
+            h.active_rpi_pct,
+            h.active_cap_pct,
+            h.active_rate_end_date,
+            h.future_rpi,
+            h.threshold_policy,
+            h.threshold_growth
+        FROM horizon h
+        CROSS JOIN UNNEST(range(1, h.total_months + 1)) AS gs(step_month)
+    ),
+    schedule AS MATERIALIZED (
+        SELECT
+            sb.step_month,
+            sb.month_date,
+            sb.tax_year,
+            sb.annual_salary,
+            plan2_projected_threshold(sb.active_lower, sb.tax_year, sb.threshold_policy, sb.threshold_growth) AS lower_threshold,
+            plan2_projected_threshold(sb.active_upper, sb.tax_year, sb.threshold_policy, sb.threshold_growth) AS upper_threshold,
+            -- Statutory rule: in-study borrowers (before April following graduation) accrue max rate (RPI+3%, capped by PMR)
+            CASE
+                WHEN sb.active_rate_end_date IS NOT NULL AND sb.month_date <= sb.active_rate_end_date THEN
+                    plan2_effective_interest_rate_pct(
+                        CASE WHEN sb.is_in_study THEN 1e9 ELSE sb.annual_salary END,
+                        plan2_projected_threshold(sb.active_lower, sb.tax_year, sb.threshold_policy, sb.threshold_growth),
+                        plan2_projected_threshold(sb.active_upper, sb.tax_year, sb.threshold_policy, sb.threshold_growth),
+                        sb.active_rpi_pct,
+                        sb.active_cap_pct
+                    )
+                ELSE
+                    plan2_effective_interest_rate_pct(
+                        CASE WHEN sb.is_in_study THEN 1e9 ELSE sb.annual_salary END,
+                        plan2_projected_threshold(sb.active_lower, sb.tax_year, sb.threshold_policy, sb.threshold_growth),
+                        plan2_projected_threshold(sb.active_upper, sb.tax_year, sb.threshold_policy, sb.threshold_growth),
+                        sb.future_rpi * 100.0,
+                        NULL
+                    )
+            END AS annual_interest_rate_pct,
+            CASE
+                WHEN sb.is_in_study THEN 0.0
+                ELSE plan2_monthly_paye_repayment(
+                    sb.annual_salary / 12.0,
+                    plan2_projected_threshold(sb.active_lower, sb.tax_year, sb.threshold_policy, sb.threshold_growth)
+                )
+            END AS scheduled_paye,
+            sb.cpih_deflator,
+            sb.monthly_overpay,
+            sb.is_wo
+        FROM schedule_base sb
     ),
     sim(
         step_month,
@@ -131,119 +228,139 @@ CREATE OR REPLACE MACRO simulate_plan2_monthly(
         opening_balance,
         interest_added,
         paye_repayment,
+        voluntary_overpayment,
         closing_balance,
         cum_repaid_nominal,
         cum_repaid_real,
         cum_interest_nominal,
         cum_interest_real,
+        cum_voluntary_nominal,
+        cum_voluntary_real,
         written_off_amount,
+        base_closing_balance,
+        base_paye_repayment,
+        base_cum_repaid_nominal,
+        base_cum_repaid_real,
+        base_cum_interest_nominal,
+        base_cum_interest_real,
+        base_written_off_amount,
         is_write_off_month
     ) AS (
         SELECT
             0 AS step_month,
             h.start_date AS month_date,
-            CASE WHEN EXTRACT(MONTH FROM h.start_date) >= 4 THEN EXTRACT(YEAR FROM h.start_date) ELSE EXTRACT(YEAR FROM h.start_date) - 1 END::INTEGER AS tax_year,
+            h.start_tax_year AS tax_year,
             h.start_salary AS annual_salary,
-            h.active_lower AS lower_threshold,
-            h.active_upper AS upper_threshold,
-            plan2_effective_interest_rate_pct(
-                h.start_salary, h.active_lower, h.active_upper, h.active_rpi_pct, h.active_cap_pct
-            ) AS annual_interest_rate_pct,
+            h.start_lower AS lower_threshold,
+            h.start_upper AS upper_threshold,
+            CASE
+                WHEN h.active_rate_end_date IS NOT NULL AND h.start_date <= h.active_rate_end_date THEN
+                    plan2_effective_interest_rate_pct(
+                        CASE WHEN h.start_date < h.repayment_start_date THEN 1e9 ELSE h.start_salary END,
+                        h.start_lower, h.start_upper, h.active_rpi_pct, h.active_cap_pct
+                    )
+                ELSE
+                    plan2_effective_interest_rate_pct(
+                        CASE WHEN h.start_date < h.repayment_start_date THEN 1e9 ELSE h.start_salary END,
+                        h.start_lower, h.start_upper, h.future_rpi * 100.0, NULL
+                    )
+            END AS annual_interest_rate_pct,
             1.0::DOUBLE AS cpih_deflator,
             h.start_balance AS opening_balance,
             0.0::DOUBLE AS interest_added,
             0.0::DOUBLE AS paye_repayment,
-            h.start_balance AS closing_balance,
-            0.0::DOUBLE AS cum_repaid_nominal,
-            0.0::DOUBLE AS cum_repaid_real,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE LEAST(h.start_balance, h.lump_sum) END AS voluntary_overpayment,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE GREATEST(0.0, h.start_balance - LEAST(h.start_balance, h.lump_sum)) END AS closing_balance,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE LEAST(h.start_balance, h.lump_sum) END AS cum_repaid_nominal,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE LEAST(h.start_balance, h.lump_sum) END AS cum_repaid_real,
             0.0::DOUBLE AS cum_interest_nominal,
             0.0::DOUBLE AS cum_interest_real,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE LEAST(h.start_balance, h.lump_sum) END AS cum_voluntary_nominal,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE LEAST(h.start_balance, h.lump_sum) END AS cum_voluntary_real,
             CASE WHEN h.total_months = 0 THEN h.start_balance ELSE 0.0 END AS written_off_amount,
+            CASE WHEN h.total_months = 0 THEN 0.0 ELSE h.start_balance END AS base_closing_balance,
+            0.0::DOUBLE AS base_paye_repayment,
+            0.0::DOUBLE AS base_cum_repaid_nominal,
+            0.0::DOUBLE AS base_cum_repaid_real,
+            0.0::DOUBLE AS base_cum_interest_nominal,
+            0.0::DOUBLE AS base_cum_interest_real,
+            CASE WHEN h.total_months = 0 THEN h.start_balance ELSE 0.0 END AS base_written_off_amount,
             (h.total_months = 0) AS is_write_off_month
-        FROM horizon h
+        FROM step0_policy h
 
         UNION ALL
 
         SELECT
-            n.next_step,
-            n.next_date,
-            n.next_tax_year,
-            n.next_salary,
-            n.next_lower,
-            n.next_upper,
-            n.next_rate_pct,
-            n.next_deflator,
+            sc.step_month,
+            sc.month_date,
+            sc.tax_year,
+            sc.annual_salary,
+            sc.lower_threshold,
+            sc.upper_threshold,
+            sc.annual_interest_rate_pct,
+            sc.cpih_deflator,
             s.closing_balance,
-            n.interest_amt,
-            n.paye_amt,
-            CASE WHEN n.is_wo THEN 0.0 ELSE GREATEST(0.0, s.closing_balance + n.interest_amt - n.paye_amt) END,
-            s.cum_repaid_nominal + n.paye_amt,
-            s.cum_repaid_real + n.paye_amt / n.next_deflator,
-            s.cum_interest_nominal + n.interest_amt,
-            s.cum_interest_real + n.interest_amt / n.next_deflator,
-            CASE WHEN n.is_wo THEN GREATEST(0.0, s.closing_balance + n.interest_amt - n.paye_amt) ELSE 0.0 END,
-            n.is_wo
+            CASE WHEN s.closing_balance > 0.01 THEN s.closing_balance * (sc.annual_interest_rate_pct / 1200.0) ELSE 0.0 END,
+            CASE WHEN s.closing_balance <= 0.01 THEN 0.0 ELSE LEAST(s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye) END,
+            CASE
+                WHEN s.closing_balance <= 0.01 THEN 0.0
+                ELSE LEAST(
+                    GREATEST(0.0, s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - LEAST(s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye)),
+                    sc.monthly_overpay
+                )
+            END,
+            CASE
+                WHEN sc.is_wo OR s.closing_balance <= 0.01 THEN 0.0
+                ELSE GREATEST(0.0, s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - sc.scheduled_paye - sc.monthly_overpay)
+            END,
+            s.cum_repaid_nominal + CASE
+                WHEN s.closing_balance <= 0.01 THEN 0.0
+                ELSE LEAST(s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye + sc.monthly_overpay)
+            END,
+            s.cum_repaid_real + CASE
+                WHEN s.closing_balance <= 0.01 THEN 0.0
+                ELSE LEAST(s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye + sc.monthly_overpay) / sc.cpih_deflator
+            END,
+            s.cum_interest_nominal + CASE WHEN s.closing_balance > 0.01 THEN s.closing_balance * (sc.annual_interest_rate_pct / 1200.0) ELSE 0.0 END,
+            s.cum_interest_real + CASE WHEN s.closing_balance > 0.01 THEN (s.closing_balance * (sc.annual_interest_rate_pct / 1200.0)) / sc.cpih_deflator ELSE 0.0 END,
+            s.cum_voluntary_nominal + CASE
+                WHEN s.closing_balance <= 0.01 THEN 0.0
+                ELSE LEAST(
+                    GREATEST(0.0, s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - sc.scheduled_paye),
+                    sc.monthly_overpay
+                )
+            END,
+            s.cum_voluntary_real + CASE
+                WHEN s.closing_balance <= 0.01 THEN 0.0
+                ELSE LEAST(
+                    GREATEST(0.0, s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - sc.scheduled_paye),
+                    sc.monthly_overpay
+                ) / sc.cpih_deflator
+            END,
+            CASE
+                WHEN sc.is_wo AND s.closing_balance > 0.01
+                THEN GREATEST(0.0, s.closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - sc.scheduled_paye - sc.monthly_overpay)
+                ELSE 0.0
+            END,
+            CASE
+                WHEN sc.is_wo OR s.base_closing_balance <= 0.01 THEN 0.0
+                ELSE GREATEST(0.0, s.base_closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - sc.scheduled_paye)
+            END,
+            CASE WHEN s.base_closing_balance <= 0.01 THEN 0.0 ELSE LEAST(s.base_closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye) END,
+            s.base_cum_repaid_nominal + CASE WHEN s.base_closing_balance <= 0.01 THEN 0.0 ELSE LEAST(s.base_closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye) END,
+            s.base_cum_repaid_real + CASE WHEN s.base_closing_balance <= 0.01 THEN 0.0 ELSE LEAST(s.base_closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0), sc.scheduled_paye) / sc.cpih_deflator END,
+            s.base_cum_interest_nominal + CASE WHEN s.base_closing_balance > 0.01 THEN s.base_closing_balance * (sc.annual_interest_rate_pct / 1200.0) ELSE 0.0 END,
+            s.base_cum_interest_real + CASE WHEN s.base_closing_balance > 0.01 THEN (s.base_closing_balance * (sc.annual_interest_rate_pct / 1200.0)) / sc.cpih_deflator ELSE 0.0 END,
+            CASE
+                WHEN sc.is_wo AND s.base_closing_balance > 0.01
+                THEN GREATEST(0.0, s.base_closing_balance * (1.0 + sc.annual_interest_rate_pct / 1200.0) - sc.scheduled_paye)
+                ELSE 0.0
+            END,
+            sc.is_wo
         FROM sim s
-        CROSS JOIN horizon h
-        CROSS JOIN LATERAL (
-            SELECT
-                s.step_month + 1 AS next_step,
-                CAST(h.start_date + INTERVAL (s.step_month + 1) MONTH AS DATE) AS next_date,
-                CASE
-                    WHEN EXTRACT(MONTH FROM (h.start_date + INTERVAL (s.step_month + 1) MONTH)) >= 4
-                    THEN EXTRACT(YEAR FROM (h.start_date + INTERVAL (s.step_month + 1) MONTH))
-                    ELSE EXTRACT(YEAR FROM (h.start_date + INTERVAL (s.step_month + 1) MONTH)) - 1
-                END::INTEGER AS next_tax_year,
-                (s.step_month + 1 = h.total_months) AS is_wo
-        ) dt
-        CROSS JOIN LATERAL (
-            SELECT
-                h.start_salary * POWER(1.0 + h.salary_growth, FLOOR((dt.next_step - 1) / 12.0)) AS next_salary,
-                plan2_projected_threshold(h.active_lower, dt.next_tax_year, h.threshold_policy, h.threshold_growth) AS next_lower,
-                plan2_projected_threshold(h.active_upper, dt.next_tax_year, h.threshold_policy, h.threshold_growth) AS next_upper,
-                POWER(1.0 + h.future_cpih, dt.next_step / 12.0) AS next_deflator
-        ) bv
-        CROSS JOIN LATERAL (
-            SELECT
-                dt.next_step,
-                dt.next_date,
-                dt.next_tax_year,
-                dt.is_wo,
-                bv.next_salary,
-                bv.next_lower,
-                bv.next_upper,
-                bv.next_deflator,
-                CASE
-                    WHEN dt.next_date <= h.active_cap_end_date THEN
-                        plan2_effective_interest_rate_pct(
-                            bv.next_salary, bv.next_lower, bv.next_upper, h.active_rpi_pct, h.active_cap_pct
-                        )
-                    ELSE
-                        plan2_effective_interest_rate_pct(
-                            bv.next_salary, bv.next_lower, bv.next_upper, h.future_rpi * 100.0, NULL
-                        )
-                END AS next_rate_pct,
-                plan2_monthly_paye_repayment(bv.next_salary / 12.0, bv.next_lower) AS scheduled_paye
-        ) rv
-        CROSS JOIN LATERAL (
-            SELECT
-                rv.next_step,
-                rv.next_date,
-                rv.next_tax_year,
-                rv.is_wo,
-                rv.next_salary,
-                rv.next_lower,
-                rv.next_upper,
-                rv.next_deflator,
-                rv.next_rate_pct,
-                s.closing_balance * (rv.next_rate_pct / 100.0 / 12.0) AS interest_amt,
-                LEAST(
-                    s.closing_balance + s.closing_balance * (rv.next_rate_pct / 100.0 / 12.0),
-                    rv.scheduled_paye
-                ) AS paye_amt
-        ) n
-        WHERE s.step_month < h.total_months
-          AND s.closing_balance > 0.01
+        INNER JOIN schedule sc
+            ON sc.step_month = s.step_month + 1
+        WHERE s.closing_balance > 0.01 OR s.base_closing_balance > 0.01
     )
     SELECT
         step_month,
@@ -257,14 +374,25 @@ CREATE OR REPLACE MACRO simulate_plan2_monthly(
         ROUND(opening_balance, 2) AS opening_balance,
         ROUND(interest_added, 2) AS interest_added,
         ROUND(paye_repayment, 2) AS paye_repayment,
+        ROUND(voluntary_overpayment, 2) AS voluntary_overpayment,
         ROUND(closing_balance, 2) AS closing_balance,
         ROUND(closing_balance / cpih_deflator, 2) AS closing_balance_real,
         ROUND(cum_repaid_nominal, 2) AS cum_repaid_nominal,
         ROUND(cum_repaid_real, 2) AS cum_repaid_real,
         ROUND(cum_interest_nominal, 2) AS cum_interest_nominal,
         ROUND(cum_interest_real, 2) AS cum_interest_real,
+        ROUND(cum_voluntary_nominal, 2) AS cum_voluntary_nominal,
+        ROUND(cum_voluntary_real, 2) AS cum_voluntary_real,
         ROUND(written_off_amount, 2) AS written_off_amount,
         ROUND(written_off_amount / cpih_deflator, 2) AS written_off_amount_real,
+        ROUND(base_closing_balance, 2) AS base_closing_balance,
+        ROUND(base_closing_balance / cpih_deflator, 2) AS base_closing_balance_real,
+        ROUND(base_cum_repaid_nominal, 2) AS base_cum_repaid_nominal,
+        ROUND(base_cum_repaid_real, 2) AS base_cum_repaid_real,
+        ROUND(base_cum_interest_nominal, 2) AS base_cum_interest_nominal,
+        ROUND(base_cum_interest_real, 2) AS base_cum_interest_real,
+        ROUND(base_written_off_amount, 2) AS base_written_off_amount,
+        ROUND(base_written_off_amount / cpih_deflator, 2) AS base_written_off_amount_real,
         is_write_off_month
     FROM sim
 );

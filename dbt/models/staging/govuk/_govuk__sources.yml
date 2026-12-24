@@ -1,0 +1,37 @@
+version: 2
+
+sources:
+  - name: govuk
+    description: "Normalized GOV.UK Content API extracts for UK Plan 2 Student Loan thresholds, interest rates, PMR caps, and worked examples."
+    meta:
+      external_location: "../data/normalized/{name}.parquet"
+    tables:
+      - name: raw_govuk_plan2_thresholds
+        description: "Historical and active UK Plan 2 annual/monthly/weekly repayment thresholds parsed from GOV.UK guidance."
+        columns:
+          - name: valid_from
+            data_tests: [not_null, unique]
+          - name: valid_to
+            data_tests: [not_null]
+          - name: lower_threshold_gbp
+            data_tests: [not_null]
+
+      - name: raw_govuk_plan2_interest_rates
+        description: "Historical and active UK Plan 2 interest rate bands and Prevailing Market Rate (PMR) caps parsed from GOV.UK guidance."
+        columns:
+          - name: valid_from
+            data_tests: [not_null, unique]
+          - name: valid_to
+            data_tests: [not_null]
+          - name: min_rate_pct
+            data_tests: [not_null]
+          - name: max_rate_pct
+            data_tests: [not_null]
+
+      - name: raw_govuk_plan2_worked_examples
+        description: "Official GOV.UK Plan 2 income-to-interest worked examples scraped for reconciliation testing."
+        columns:
+          - name: annual_income_gbp
+            data_tests: [not_null, unique]
+          - name: applied_interest_rate_pct
+            data_tests: [not_null]

@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_ons__macro_observations
+    description: "1:1 cleaned long-format ONS monthly macro observations (no pivoting or cross-series math in staging). Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: observation_id
+        description: "Deterministic primary key (`series_id__YYYY-MM-DD`)."
+        data_tests: [not_null, unique]
+      - name: series_id
+        description: "Official ONS timeseries identifier (`CZBH`, `CHAW`, `L55O`, `L522`, `KAC3`)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['CZBH', 'CHAW', 'L55O', 'L522', 'KAC3']
+      - name: metric_key
+        description: "Normalized snake_case metric identifier."
+        data_tests: [not_null]
+      - name: period_date
+        description: "First day of the observed calendar month."
+        data_tests: [not_null]
+      - name: calendar_year
+        description: "Observed calendar year."
+        data_tests: [not_null]
+      - name: calendar_month
+        description: "Observed calendar month number (1–12)."
+        data_tests: [not_null]
+      - name: metric_value
+        description: "Observed ONS index level or year-on-year percentage change."
+        data_tests: [not_null]
+      - name: update_date
+        description: "ONS release date string for the series."

@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: dim_plan2_policy_intervals
+    description: "Public SCD Type 2 UK Plan 2 policy intervals dimension (2012–present) uniting repayment thresholds, academic-year RPI interest bands, and Prevailing Market Rate (PMR) caps. Full-refresh table (rebuilt cleanly on every run so boundary stitching, `is_current_interval`, and `is_latest_interval` stay exact)."
+    config:
+      materialized: table
+      full_refresh: true
+      meta:
+        model_type: dimension_scd2
+        refresh_strategy: full_refresh
+    columns:
+      - name: interval_seq
+        description: "Sequential integer primary key ordered chronologically by valid_from."
+        data_tests: [not_null, unique]
+      - name: plan_code
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null, unique]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: duration_days
+        data_tests: [not_null]
+      - name: min_rate_pct
+        data_tests: [not_null]
+      - name: max_rate_pct
+        data_tests: [not_null]
+      - name: cap_regime
+        description: "Human-readable PMR cap regime classification."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - 'Flat PMR Cap (Cap < RPI)'
+                - 'Sliding-Scale PMR Cap'
+                - 'Uncapped (RPI to RPI+3%)'
+      - name: is_current_interval
+        description: "True for the policy interval covering today's date (falling back to latest)."
+        data_tests: [not_null]
+      - name: is_latest_interval
+        description: "True for the most recent published GOV.UK policy interval."
+        data_tests: [not_null]

@@ -13,12 +13,18 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 
-# Node & Web build artifacts
+# Node, Semantic & Web build artifacts
 web/node_modules/
 web/dist/
 web/.cloudflare/
 semantic/node_modules/
+semantic/dist/
 .cf/
+
+# Local AI skills & Floorplan map (kept local, never committed)
+.agents/
+skills-lock.json
+floorplan/
 
 # OS & Editor
 .DS_Store

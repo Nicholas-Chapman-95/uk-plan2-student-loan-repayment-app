@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: fct_ons_macro_monthly
+    description: "Public monthly UK macroeconomic fact table (1989–present) combining official ONS RPI (CZBH/CHAW), CPIH (L55O/L522), and UK Average Weekly Earnings (KAC3) with trailing 10y/20y benchmark flags. Full-refresh table (rebuilt cleanly on every run to capture ONS historical revisions and rolling window flags)."
+    config:
+      materialized: table
+      full_refresh: true
+      meta:
+        model_type: fact
+        refresh_strategy: full_refresh
+    columns:
+      - name: period_date
+        description: "First day of the calendar month (primary key)."
+        data_tests: [not_null, unique]
+      - name: calendar_year
+        data_tests: [not_null]
+      - name: calendar_month
+        data_tests: [not_null]
+      - name: rpi_yoy_pct
+        description: "ONS CZBH RPI 12-month percentage change (legally sets Plan 2 interest)."
+        data_tests: [not_null]
+      - name: cpih_yoy_pct
+        description: "ONS L55O CPIH 12-month percentage change (used for real purchasing-power deflation)."
+        data_tests: [not_null]
+      - name: awe_yoy_pct
+        description: "ONS KAC3 UK Average Weekly Earnings total pay 12-month percentage change."
+      - name: rpi_cpih_wedge_pp
+        description: "RPI YoY minus CPIH YoY in percentage points."
+        data_tests: [not_null]
+      - name: real_wage_growth_pp
+        description: "Nominal wage growth (KAC3) minus CPIH inflation (L55O) in percentage points."
+      - name: is_trailing_20y_window
+        description: "True for observations inside the trailing 20-year window with complete AWE, RPI, and CPIH data."
+        data_tests: [not_null]
+      - name: is_trailing_10y_window
+        description: "True for observations inside the trailing 10-year window with complete AWE, RPI, and CPIH data."
+        data_tests: [not_null]

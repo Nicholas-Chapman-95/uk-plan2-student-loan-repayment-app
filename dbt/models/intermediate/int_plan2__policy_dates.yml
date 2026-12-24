@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: int_plan2__policy_dates
+    description: "Atomic non-overlapping date boundary spine across Plan 2 threshold (6 April) and interest rate (1 September / PMR cap) effective windows. Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: interval_seq
+        data_tests: [not_null, unique]
+      - name: valid_from
+        data_tests: [not_null, unique]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: duration_days
+        data_tests: [not_null]

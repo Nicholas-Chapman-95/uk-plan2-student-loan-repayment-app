@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: ons
+    description: "Normalized Office for National Statistics (ONS) MM23 inflation and LMS earnings monthly time series."
+    meta:
+      external_location: "../data/normalized/{name}.parquet"
+    tables:
+      - name: raw_ons_macro_monthly
+        description: "Long-format monthly ONS observations for RPI YoY (CZBH), RPI index (CHAW), CPIH YoY (L55O), CPIH index (L522), and UK Average Weekly Earnings YoY (KAC3)."
+        columns:
+          - name: series_id
+            data_tests: [not_null]
+          - name: period_date
+            data_tests: [not_null]
+          - name: value
+            data_tests: [not_null]

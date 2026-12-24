@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: int_ons__macro_monthly_pivoted
+    description: "Pivots long-format ONS macro observations onto one row per calendar month (1989–present) and computes the RPI–CPIH wedge and real wage growth. Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: period_date
+        description: "First day of the calendar month (primary key)."
+        data_tests: [not_null, unique]
+      - name: calendar_year
+        data_tests: [not_null]
+      - name: calendar_month
+        data_tests: [not_null]
+      - name: rpi_yoy_pct
+        description: "ONS CZBH Retail Prices Index 12-month percentage change."
+        data_tests: [not_null]
+      - name: cpih_yoy_pct
+        description: "ONS L55O CPIH 12-month percentage change."
+        data_tests: [not_null]
+      - name: awe_yoy_pct
+        description: "ONS KAC3 UK Average Weekly Earnings total pay 12-month percentage change (available from 2001)."
+      - name: rpi_cpih_wedge_pp
+        description: "RPI YoY minus CPIH YoY in percentage points."
+        data_tests: [not_null]
+      - name: real_wage_growth_pp
+        description: "Nominal UK wage growth (KAC3) minus CPIH inflation (L55O) in percentage points."

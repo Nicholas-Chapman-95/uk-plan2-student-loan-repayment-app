@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>When Will You Repay Your Plan 2 Student Loan? — Nicholas Chapman</title>
+  <title>Plan 2 Student Loan Repayment Estimator | Nicholas Chapman</title>
   <meta
     name="description"
-    content="Simple UK Plan 2 Student Loan repayment estimator backed by live GOV.UK & ONS data, dbt Core, Malloy, and DuckDB-WASM."
+    content="Estimate UK Plan 2 student loan repayments across 3 economic scenarios and test whether voluntary overpayments save money."
   />
-  <link rel="canonical" href="https://nick-chapman.co.uk/projects/student-loan/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -34,44 +33,34 @@
           <a href="/projects" aria-current="page">Projects</a>
           <a href="/writing">Writing</a>
         </nav>
-        <button id="theme-toggle" class="theme-btn" type="button">Dark</button>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch to dark theme">Dark</button>
       </div>
     </div>
   </header>
 
   <main class="shell-container py-9 space-y-6">
-    <!-- Hero -->
+    <!-- Hero (clean, no banned eyebrow kicker) -->
     <section>
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <span class="kicker">UK PLAN 2 STUDENT LOAN</span>
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="duckdb-status-chip" class="mono-chip" title="In-browser analytical SQL engine">
-            <span id="duckdb-status-dot" class="status-dot"></span>
-            <span id="duckdb-status-text">DuckDB-WASM · Warming</span>
-          </span>
-          <a
-            href="https://github.com/Nicholas-Chapman-95/uk-plan2-student-loan-repayment-app"
-            target="_blank"
-            rel="noreferrer"
-            class="mono-chip hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)] no-underline"
-          >
-            GitHub ↗
-          </a>
-        </div>
-      </div>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
-        When will you repay your student loan?
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+        When will you repay your Plan 2 student loan?
       </h1>
-      <p class="text-sm sm:text-base text-[var(--text-muted)] max-w-2xl leading-relaxed">
-        Enter your current Plan 2 balance, graduation year, and salary to project whether you'll clear your loan via standard 9% PAYE deductions (assuming £0 extra repayments) or hit the 30-year write-off.
+      <p class="text-sm text-[var(--text-muted)] mt-1.5">
+        An estimated projection across 3 UK economic scenarios.
       </p>
     </section>
 
-    <!-- Minimal 3-Input Bar (Plain Text/Number Inputs) -->
+    <!-- Polite error banner if live engine fails -->
+    <div id="engine-error" role="status" aria-live="polite" class="hidden p-3 rounded-md border border-[var(--negative)] bg-[var(--negative-soft)] text-xs text-[var(--negative)]">
+      Live recalculation could not initialize. Refresh the page to retry.
+    </div>
+
+    <!-- Core 3 Plain-English Questions -->
     <section class="editorial-card p-5 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
         <div class="space-y-1.5">
-          <label for="input-balance" class="block text-sm font-medium">Current loan balance (£)</label>
+          <label for="input-balance" class="text-sm font-medium sm:min-h-[2.5rem] flex items-end">
+            What is your current student loan balance?
+          </label>
           <input
             id="input-balance"
             type="number"
@@ -83,11 +72,13 @@
             class="input w-full font-mono-tech text-sm"
             placeholder="45000"
           />
-          <p class="text-[11px] text-[var(--text-muted)]">From your SLC online account</p>
+          <p class="text-xs text-[var(--text-muted)]">From your Student Finance balance (£)</p>
         </div>
 
         <div class="space-y-1.5">
-          <label for="input-grad-year" class="block text-sm font-medium">Graduation year</label>
+          <label for="input-grad-year" class="text-sm font-medium sm:min-h-[2.5rem] flex items-end">
+            Which year did you graduate?
+          </label>
           <input
             id="input-grad-year"
             type="number"
@@ -99,13 +90,15 @@
             class="input w-full font-mono-tech text-sm"
             placeholder="2020"
           />
-          <p id="hint-writeoff" class="text-[11px] font-mono-tech text-[var(--text-muted)]">
-            Write-off: Apr 2051 (30 yrs after Apr 2021)
+          <p id="hint-writeoff" class="text-xs font-mono-tech text-[var(--text-muted)]">
+            Debt wiped: Apr 2051
           </p>
         </div>
 
         <div class="space-y-1.5">
-          <label for="input-salary" class="block text-sm font-medium">Current annual salary (£)</label>
+          <label for="input-salary" class="text-sm font-medium sm:min-h-[2.5rem] flex items-end">
+            What is your current annual salary?
+          </label>
           <input
             id="input-salary"
             type="number"
@@ -113,223 +106,301 @@
             min="0"
             max="500000"
             step="1000"
-            value="45000"
+            value="50000"
             class="input w-full font-mono-tech text-sm"
-            placeholder="45000"
+            placeholder="50000"
           />
-          <p id="hint-paye" class="text-[11px] font-mono-tech text-[var(--text-muted)]">
-            Today's PAYE deduction: £117/mo
+          <p id="hint-paye" class="text-xs font-mono-tech text-[var(--text-muted)]">
+            Today's 9% PAYE: £154/mo
           </p>
         </div>
       </div>
 
-      <!-- Collapsed Assumptions (auto-populated from live ONS & GOV.UK via Malloy) -->
+      <!-- Collapsed Assumptions Drawer (flat rows, zero nested cards) -->
       <details class="pt-3 border-t border-[var(--border-hairline)] group">
         <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-[var(--text-muted)] select-none">
-          <span id="assumptions-summary">Assumptions (from live ONS &amp; GOV.UK data)</span>
-          <span class="text-[var(--accent-brand)] group-open:hidden">Adjust +</span>
+          <span id="assumptions-summary">Thresholds: Frozen to Apr 2030 · 20-year ONS scenarios (2006–2026)</span>
+          <span class="text-[var(--accent-brand)] group-open:hidden">Adjust assumptions +</span>
           <span class="hidden group-open:inline">Hide −</span>
         </summary>
 
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5 mt-4 text-xs">
-          <div class="space-y-1">
-            <label for="input-sal-growth" class="block font-medium">Annual salary growth (%)</label>
-            <input id="input-sal-growth" type="number" step="0.1" min="0" max="15" value="4.4" class="input w-full font-mono-tech text-xs" />
-            <span class="text-[11px] text-[var(--text-muted)]">Default: ONS 10y AWE</span>
+        <div class="mt-4 divide-y divide-[var(--border-hairline)] text-xs">
+          <!-- Threshold Policy -->
+          <div class="py-3 first:pt-0 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-medium text-[var(--text-primary)]">Threshold policy</div>
+              <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                Applied equally to all 3 scenarios. Defaults to current UK policy (frozen until Apr 2030).
+              </p>
+            </div>
+            <div class="segmented" role="group" aria-label="Threshold Policy">
+              <button type="button" class="active" aria-pressed="true" data-policy="frozen_to_2030">Frozen to Apr 2030</button>
+              <button type="button" aria-pressed="false" data-policy="permanent_freeze">Frozen permanently</button>
+              <button type="button" aria-pressed="false" data-policy="indexed_2027">Rises from Apr 2027</button>
+            </div>
           </div>
 
-          <div class="space-y-1">
-            <label for="input-rpi" class="block font-medium">Future RPI (%)</label>
-            <input id="input-rpi" type="number" step="0.1" min="0" max="12" value="3.6" class="input w-full font-mono-tech text-xs" />
-            <span class="text-[11px] text-[var(--text-muted)]">Sets interest post-Aug 2027</span>
+          <!-- Optional Prior Repayments -->
+          <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <label for="input-paid-so-far" class="block font-medium text-[var(--text-primary)]">
+                Already repaid before today? (optional, £)
+              </label>
+              <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                Add past repayments from annual SLC statements to see full lifetime totals.
+              </p>
+            </div>
+            <input
+              id="input-paid-so-far"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="250000"
+              step="500"
+              value=""
+              class="input w-32 font-mono-tech text-xs"
+              placeholder="0"
+            />
           </div>
 
-          <div class="space-y-1">
-            <label for="input-cpih" class="block font-medium">Future CPIH (%)</label>
-            <input id="input-cpih" type="number" step="0.1" min="0" max="10" value="2.8" class="input w-full font-mono-tech text-xs" />
-            <span class="text-[11px] text-[var(--text-muted)]">Today's money deflator</span>
-          </div>
-
-          <div class="space-y-1">
-            <label for="input-policy" class="block font-medium">Threshold rule</label>
-            <select id="input-policy" class="select w-full font-mono-tech text-xs">
-              <option value="frozen_to_2030" selected>Frozen → Apr 2030</option>
-              <option value="permanent_freeze">Permanent freeze</option>
-              <option value="indexed_2027">Indexed from 2027</option>
-            </select>
-            <span class="text-[11px] text-[var(--text-muted)]">Current: £29,385/yr</span>
+          <!-- Scenario Macro Overrides -->
+          <div class="pt-3 space-y-3">
+            <div class="overflow-x-auto">
+              <table class="scenario-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scenario</th>
+                    <th scope="col">Salary Growth (%)</th>
+                    <th scope="col">Future RPI (%)</th>
+                    <th scope="col">Future CPIH (%)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Low Pay · High Inflation</th>
+                    <td><input id="worst-sal" aria-label="Low Pay scenario salary growth percent" type="number" step="0.1" min="0" max="15" class="input w-24 font-mono-tech text-xs" /></td>
+                    <td><input id="worst-rpi" aria-label="Low Pay scenario future RPI percent" type="number" step="0.1" min="0" max="12" class="input w-24 font-mono-tech text-xs" /></td>
+                    <td><input id="worst-cpih" aria-label="Low Pay scenario future CPIH percent" type="number" step="0.1" min="0" max="10" class="input w-24 font-mono-tech text-xs" /></td>
+                  </tr>
+                  <tr class="col-base">
+                    <th scope="row">Average (ONS Median)</th>
+                    <td><input id="base-sal" aria-label="Average scenario salary growth percent" type="number" step="0.1" min="0" max="15" class="input w-24 font-mono-tech text-xs" /></td>
+                    <td><input id="base-rpi" aria-label="Average scenario future RPI percent" type="number" step="0.1" min="0" max="12" class="input w-24 font-mono-tech text-xs" /></td>
+                    <td><input id="base-cpih" aria-label="Average scenario future CPIH percent" type="number" step="0.1" min="0" max="10" class="input w-24 font-mono-tech text-xs" /></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Strong Pay · Low Inflation</th>
+                    <td><input id="best-sal" aria-label="Strong Pay scenario salary growth percent" type="number" step="0.1" min="0" max="15" class="input w-24 font-mono-tech text-xs" /></td>
+                    <td><input id="best-rpi" aria-label="Strong Pay scenario future RPI percent" type="number" step="0.1" min="0" max="12" class="input w-24 font-mono-tech text-xs" /></td>
+                    <td><input id="best-cpih" aria-label="Strong Pay scenario future CPIH percent" type="number" step="0.1" min="0" max="10" class="input w-24 font-mono-tech text-xs" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs text-[var(--text-muted)]">
+                Defaults use 20-year ONS averages (2006–2026) for UK wage growth and inflation.
+              </span>
+              <button id="btn-reset-ons" type="button" class="btn-sm-outline font-mono-tech text-xs">
+                Reset to ONS Defaults
+              </button>
+            </div>
           </div>
         </div>
       </details>
     </section>
 
-    <!-- 3 Crisp Headline KPIs -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="editorial-card p-4">
-        <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">Projected Outcome</div>
-        <div id="kpi-outcome" class="font-mono-tech text-xl font-bold mt-1">—</div>
-        <div id="kpi-outcome-sub" class="text-xs text-[var(--text-muted)] mt-1">—</div>
+    <!-- 3 PAYE-Only Scenario Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Standard PAYE repayment scenarios">
+      <!-- Low Pay / High Inflation -->
+      <div class="editorial-card p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="font-mono-tech text-xs uppercase font-semibold text-[var(--text-muted)]">Low Pay · High Inflation</span>
+            <span id="badge-worst" class="outcome-badge writeoff">—</span>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--text-muted)]">Remaining to repay</div>
+            <div id="repaid-worst" class="font-mono-tech text-2xl font-bold mt-0.5">—</div>
+            <div id="lifetime-worst" class="hidden font-mono-tech text-xs font-semibold text-[var(--text-primary)] mt-1"></div>
+            <div id="sub-worst" class="text-xs text-[var(--text-muted)] mt-0.5">—</div>
+          </div>
+        </div>
+        <dl id="assumptions-worst" class="pt-2.5 border-t border-[var(--border-hairline)] space-y-1 text-xs"></dl>
       </div>
 
-      <div class="editorial-card p-4">
-        <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">Total You'll Repay</div>
-        <div id="kpi-repaid" class="font-mono-tech text-xl font-bold mt-1">—</div>
-        <div id="kpi-repaid-sub" class="text-xs text-[var(--text-muted)] mt-1">—</div>
+      <!-- Average (featured border now works via @layer components!) -->
+      <div class="editorial-card p-4 flex flex-col justify-between gap-3 border-[var(--accent-brand)]">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="font-mono-tech text-xs uppercase font-semibold text-[var(--accent-brand)]">Average (ONS Median)</span>
+            <span id="badge-base" class="outcome-badge">—</span>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--text-muted)]">Remaining to repay</div>
+            <div id="repaid-base" class="font-mono-tech text-2xl font-bold mt-0.5">—</div>
+            <div id="lifetime-base" class="hidden font-mono-tech text-xs font-semibold text-[var(--text-primary)] mt-1"></div>
+            <div id="sub-base" class="text-xs text-[var(--text-muted)] mt-0.5">—</div>
+          </div>
+        </div>
+        <dl id="assumptions-base" class="pt-2.5 border-t border-[var(--border-hairline)] space-y-1 text-xs"></dl>
       </div>
 
-      <div class="editorial-card p-4">
-        <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">Active Interest Rate</div>
-        <div id="kpi-rate" class="font-mono-tech text-xl font-bold mt-1 text-[var(--accent-brand)]">—</div>
-        <div id="kpi-rate-sub" class="text-xs text-[var(--text-muted)] mt-1">—</div>
+      <!-- Strong Pay / Low Inflation -->
+      <div class="editorial-card p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="font-mono-tech text-xs uppercase font-semibold text-[var(--positive)]">Strong Pay · Low Inflation</span>
+            <span id="badge-best" class="outcome-badge">—</span>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--text-muted)]">Remaining to repay</div>
+            <div id="repaid-best" class="font-mono-tech text-2xl font-bold mt-0.5">—</div>
+            <div id="lifetime-best" class="hidden font-mono-tech text-xs font-semibold text-[var(--text-primary)] mt-1"></div>
+            <div id="sub-best" class="text-xs text-[var(--text-muted)] mt-0.5">—</div>
+          </div>
+        </div>
+        <dl id="assumptions-best" class="pt-2.5 border-t border-[var(--border-hairline)] space-y-1 text-xs"></dl>
       </div>
     </section>
 
-    <!-- ONE Hero Chart: When will you repay your student loan? -->
+    <!-- Main PAYE-only Projection Chart -->
     <section class="editorial-card p-5">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base font-semibold">Projected Plan 2 Balance Over Time</h2>
+          <h2 id="chart-title" class="text-base font-semibold">Projected Plan 2 Balance Until Debt Wipe</h2>
           <p id="chart-subtitle" class="text-xs text-[var(--text-muted)] mt-0.5">
-            Standard 9% PAYE repayments only (£0 voluntary overpayments)
+            Standard 9% PAYE repayments only across 3 UK economic scenarios
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="segmented" role="group" aria-label="Currency Basis">
-            <button type="button" class="active" data-basis="nominal">Nominal (£)</button>
-            <button type="button" data-basis="real">Today's Money (CPIH)</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="segmented" role="group" aria-label="Chart Metric">
+            <button type="button" class="active" aria-pressed="true" data-metric="balance">Loan Balance</button>
+            <button type="button" aria-pressed="false" data-metric="repaid">Total Repaid</button>
           </div>
-          <span id="query-time-badge" class="mono-chip hidden sm:inline-flex">0ms</span>
+          <div class="segmented" role="group" aria-label="Currency Basis">
+            <button type="button" class="active" aria-pressed="true" data-basis="real">Today's £</button>
+            <button type="button" aria-pressed="false" data-basis="nominal">Nominal £</button>
+          </div>
         </div>
       </div>
 
-      <div id="chart-repayment" style="height: 360px; width: 100%;"></div>
+      <div id="chart-repayment" role="img" aria-label="Projected Plan 2 student loan balance over time across three economic scenarios" style="height: 360px; width: 100%;"></div>
+
+      <p id="paradox-note" class="hidden mt-4 pt-3 border-t border-[var(--border-hairline)] text-xs text-[var(--text-muted)] leading-relaxed"></p>
     </section>
 
-    <!-- Quiet Collapsible Data Pipeline & Methodology Drawer -->
-    <details class="editorial-card p-5 group">
-      <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-        <div>
-          <div class="kicker">Data Pipeline &amp; Methodology</div>
-          <div class="text-sm font-semibold mt-0.5">
-            Live GOV.UK &amp; ONS Sources · dbt Tests · Malloy Semantic Benchmarks
-          </div>
-        </div>
-        <span class="font-mono-tech text-xs text-[var(--accent-brand)] group-open:hidden">Inspect +</span>
-        <span class="font-mono-tech text-xs text-[var(--text-muted)] hidden group-open:inline">Hide −</span>
-      </summary>
-
-      <div class="mt-5 space-y-5 text-xs">
-        <p class="text-[var(--text-muted)] leading-relaxed">
-          All thresholds, interest rates, PMR caps, and default macro benchmarks are ingested from official GOV.UK Content API &amp; ONS JSON endpoints, modelled into an SCD Type 2 policy history in
-          <span class="font-mono-tech text-[var(--text-primary)]">dbt Core + DuckDB</span>, governed via
-          <span class="font-mono-tech text-[var(--text-primary)]">Malloy</span>, and simulated directly in your browser using
-          <span class="font-mono-tech text-[var(--text-primary)]">DuckDB-WASM</span>.
+    <!-- Unboxed Bottom Section: Is it worth making extra repayments? (zero card-inside-card nesting) -->
+    <section id="overpayments-section" class="pt-6 border-t border-[var(--border-hairline)] space-y-5">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight">Is it worth making extra repayments?</h2>
+        <p class="text-sm text-[var(--text-muted)] mt-1">
+          Test a one-off lump sum or extra monthly payment against standard PAYE.
         </p>
+      </div>
 
-        <!-- GOV.UK Worked Examples Verification -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">GOV.UK Worked Examples (dbt Singular Tests)</span>
-            <span class="outcome-badge clears">47/47 dbt Checks Passing</span>
+      <!-- Break-Even Strip (top-level cards, not nested) -->
+      <div class="space-y-2">
+        <div id="breakeven-heading" class="text-xs font-medium text-[var(--text-primary)]">
+          Minimum extra monthly payment to bring total repayments down
+        </div>
+        <div id="overpay-breakeven" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Overpayment Parameter Inputs + Dynamic Presets -->
+      <div class="editorial-card p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="input-lump-sum" class="block text-sm font-medium">
+              One-off lump sum today (£)
+            </label>
+            <input
+              id="input-lump-sum"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="250000"
+              step="500"
+              value=""
+              class="input w-full font-mono-tech text-sm"
+              placeholder="0"
+            />
           </div>
-          <div class="overflow-x-auto border border-[var(--border-hairline)] rounded-md">
-            <table class="scenario-table" id="worked-examples-table">
-              <thead>
-                <tr>
-                  <th>GOV.UK Income</th>
-                  <th class="num">GOV.UK Applied</th>
-                  <th class="num">DuckDB Macro</th>
-                  <th class="num">Status</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+          <div class="space-y-1.5">
+            <label for="input-monthly-overpay" class="block text-sm font-medium">
+              Extra monthly payment (£/mo)
+            </label>
+            <input
+              id="input-monthly-overpay"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="5000"
+              step="25"
+              value=""
+              class="input w-full font-mono-tech text-sm"
+              placeholder="0"
+            />
           </div>
         </div>
+        <div id="overpay-presets" class="flex flex-wrap items-center gap-2 text-xs"></div>
+      </div>
 
-        <!-- Malloy Semantic Benchmark View -->
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <span class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">Malloy Semantic Layer (plan2_policy.malloy)</span>
-            <button id="btn-run-malloy" type="button" class="btn-sm-outline font-mono-tech text-xs">
-              Run Malloy SQL in DuckDB-WASM ▶
-            </button>
-          </div>
-          <pre id="malloy-code" class="code-pane"></pre>
-          <div id="malloy-output-wrap" class="hidden mt-3">
-            <div id="malloy-output-meta" class="font-mono-tech text-[11px] text-[var(--text-muted)] mb-1"></div>
-            <div class="overflow-x-auto border border-[var(--border-hairline)] rounded-md">
-              <table class="scenario-table" id="malloy-output-table"></table>
+      <!-- Active Comparison Results (top-level 3 cards + dedicated chart card) -->
+      <div id="overpay-results" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="overpay-cards" role="group" aria-label="Overpayment outcomes by scenario. Select a card to inspect on the chart."></div>
+
+        <div class="editorial-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="overpay-chart-label" class="text-sm font-semibold text-[var(--text-primary)]">
+                Cumulative Total Repaid: PAYE only vs. With Overpayments
+              </h3>
+              <p id="overpay-chart-sub" class="text-xs text-[var(--text-muted)] mt-0.5">
+                Select any scenario card above to compare.
+              </p>
+            </div>
+            <div class="segmented" role="group" aria-label="Overpayment Chart Metric">
+              <button type="button" class="active" aria-pressed="true" data-op-metric="repaid">Total Repaid</button>
+              <button type="button" aria-pressed="false" data-op-metric="balance">Loan Balance</button>
             </div>
           </div>
-        </div>
 
-        <!-- Official Sources -->
-        <div>
-          <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-2">Official Public Data Sources</div>
-          <div class="overflow-x-auto border border-[var(--border-hairline)] rounded-md">
-            <table class="scenario-table" id="sources-table">
-              <thead>
-                <tr>
-                  <th>Publisher</th>
-                  <th>Dataset</th>
-                  <th class="num">Upstream Updated</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
+          <div id="chart-overpay" role="img" aria-label="Comparison of cumulative repayments with and without voluntary overpayments" style="height: 270px; width: 100%;"></div>
+
+          <p id="overpay-verdict" class="pt-3 border-t border-[var(--border-hairline)] text-xs text-[var(--text-muted)] leading-relaxed"></p>
         </div>
       </div>
-    </details>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <div class="shell-container footer-inner">
-      <span>&copy; 2026 Nicholas Chapman · Educational model using official GOV.UK &amp; ONS public data (not financial advice).</span>
-      <div class="footer-links">
-        <a class="footer-link" href="/projects">← Projects</a>
-        <a class="footer-link" href="https://github.com/Nicholas-Chapman-95/uk-plan2-student-loan-repayment-app" target="_blank" rel="noreferrer">GitHub</a>
-        <a class="footer-link" href="/writing">Writing</a>
+    <div class="shell-container space-y-3">
+      <div class="footer-inner">
+        <span>&copy; 2026 Nicholas Chapman · Educational model using official GOV.UK &amp; ONS public data (not financial advice).</span>
+        <div class="footer-links">
+          <a class="footer-link" href="/projects">← Projects</a>
+          <a class="footer-link" href="https://github.com/Nicholas-Chapman-95/uk-plan2-student-loan-repayment-app" target="_blank" rel="noreferrer">GitHub</a>
+          <a class="footer-link" href="/writing">Writing</a>
+        </div>
       </div>
+      <details class="text-xs text-[var(--text-muted)] group">
+        <summary class="cursor-pointer list-none select-none hover:text-[var(--accent-brand)] transition-colors inline-flex items-center gap-1.5">
+          <span>Data sources (GOV.UK &amp; ONS)</span>
+          <span class="group-open:hidden">+</span>
+          <span class="hidden group-open:inline">−</span>
+        </summary>
+        <div class="mt-2.5 pt-2.5 border-t border-[var(--border-hairline)] space-y-2">
+          <ul id="footer-sources-list" class="space-y-1"></ul>
+          <p class="text-xs">
+            Full pipeline architecture, dbt models, Malloy semantic layer, and worked-example tests live in the
+            <a href="https://github.com/Nicholas-Chapman-95/uk-plan2-student-loan-repayment-app" target="_blank" rel="noreferrer" class="underline decoration-[var(--wire)] hover:text-[var(--accent-brand)]">GitHub repository</a>.
+          </p>
+        </div>
+      </details>
     </div>
   </footer>
 
   <script type="module" src="/src/js/main.js"></script>
-
-  <!-- Same-origin verified human analytics beacon (nick-chapman.co.uk only) -->
-  <script>
-    (function () {
-      if (navigator.webdriver) return;
-      var host = location.hostname;
-      if (host === "localhost" || host === "127.0.0.1") return;
-      var loadTime = Date.now();
-      var sid = null;
-      try {
-        sid = sessionStorage.getItem("nc-sid");
-        if (!sid) {
-          sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
-          sessionStorage.setItem("nc-sid", sid);
-        }
-      } catch (_) {}
-      var device = window.innerWidth < 640 ? "mobile" : window.innerWidth < 1024 ? "tablet" : "desktop";
-      var visitSent = false;
-      function send(eventType, extra) {
-        var payload = Object.assign({ event_type: eventType, path: location.pathname, session_id: sid, device_type: device }, extra || {});
-        var json = JSON.stringify(payload);
-        try {
-          if (navigator.sendBeacon && navigator.sendBeacon("/api/e", new Blob([json], { type: "application/json" }))) return;
-        } catch (_) {}
-        fetch("/api/e", { method: "POST", headers: { "Content-Type": "application/json" }, body: json, keepalive: true }).catch(function () {});
-      }
-      function markHuman(kind) {
-        if (visitSent || document.visibilityState !== "visible") return;
-        visitSent = true;
-        send("human_visit", { dwell_ms: Math.max(0, Date.now() - loadTime), interaction_kind: kind });
-      }
-      window.addEventListener("click", function () { markHuman("click"); }, { once: true, passive: true });
-      window.addEventListener("scroll", function () { if (window.scrollY > 20) markHuman("scroll"); }, { passive: true });
-    })();
-  </script>
 </body>
 </html>

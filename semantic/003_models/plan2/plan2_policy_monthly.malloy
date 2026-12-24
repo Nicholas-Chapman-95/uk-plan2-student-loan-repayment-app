@@ -1,0 +1,55 @@
+import { marts__dim_plan2_policy_monthly_table } from '../../001_bases/marts/dim_plan2_policy_monthly.malloy'
+import { ons_macro_annual_rollup } from '../../002_transforms/uk_macro/ons_macro_annual.malloy'
+
+#(doc) Curated monthly UK Plan 2 Student Loan policy model over dbt mart dim_plan2_policy_monthly (Sep 2012 – present).
+source: plan2__policy_monthly is marts__dim_plan2_policy_monthly_table extend {
+  primary_key: month_date
+
+  #(doc) Calendar-year ONS macro rollup matched by calendar year. Note: UK tax years span two calendar years.
+  join_one: ons_annual is ons_macro_annual_rollup
+    on calendar_year = ons_annual.calendar_year
+
+  measure:
+    #(doc) Total months in selection.
+    months_count is count()
+    #(doc) Months where a Prevailing Market Rate (PMR) cap reduced Plan 2 interest.
+    capped_months is count() { where: is_pmr_capped = true }
+    #(doc) Months during legislated Plan 2 repayment threshold freezes (2021–2025 and 2026–2030).
+    frozen_threshold_months is count() { where: is_threshold_freeze_era = true }
+    #(doc) Mean minimum annual Plan 2 interest rate applied.
+    avg_min_rate_pct is min_rate_pct.avg()
+    #(doc) Mean maximum annual Plan 2 interest rate applied after any PMR cap.
+    avg_max_rate_pct is max_rate_pct.avg()
+    #(doc) Highest applied Plan 2 maximum interest rate in selection.
+    peak_max_rate_pct is max_rate_pct.max()
+    #(doc) Mean interest rate reduction provided by PMR caps in percentage points.
+    avg_pmr_cap_saving_pp is pmr_max_rate_saving_pp.avg()
+    #(doc) Mean nominal annual lower repayment threshold in GBP.
+    avg_lower_threshold_nominal_gbp is lower_threshold_gbp.avg()
+    #(doc) Mean CPIH-real lower repayment threshold expressed in latest-month GBP.
+    avg_lower_threshold_real_gbp is lower_threshold_real_latest_gbp.avg()
+
+  view: by_tax_year is {
+    where: is_repayment_era_active = true
+    group_by: uk_tax_year
+    aggregate:
+      avg_lower_threshold_nominal_gbp
+      avg_lower_threshold_real_gbp
+      avg_min_rate_pct
+      avg_max_rate_pct
+      avg_pmr_cap_saving_pp
+      capped_months
+    order_by: uk_tax_year asc
+  }
+
+  view: by_cap_regime is {
+    group_by: cap_regime
+    aggregate:
+      months_count
+      avg_min_rate_pct
+      avg_max_rate_pct
+      peak_max_rate_pct
+      avg_pmr_cap_saving_pp
+    order_by: months_count desc
+  }
+}

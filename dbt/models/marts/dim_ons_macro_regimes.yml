@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: dim_ons_macro_regimes
+    description: "Public 3-row dimension defining the economically coupled 20-year ONS macro regimes (Low Pay · High Inflation, Average, Strong Pay · Low Inflation) consumed by the web app. Full-refresh table rebuilt on every run from the exact trailing 240-month ONS window."
+    config:
+      materialized: table
+      full_refresh: true
+      meta:
+        model_type: dimension_regimes
+        refresh_strategy: full_refresh
+    columns:
+      - name: regime_key
+        description: "Primary key (`worst`, `base`, `best`)."
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              values: ['worst', 'base', 'best']
+      - name: regime_label
+        description: "Plain-English regime name displayed in the UI."
+        data_tests: [not_null]
+      - name: nominal_salary_growth_pct
+        description: "Coupled nominal annual salary growth (`future_cpih_pct + real_wage_growth_pp`)."
+        data_tests: [not_null]
+      - name: real_wage_growth_pp
+        description: "Empirical 15th/50th/85th percentile UK real wage growth (KAC3 minus CPIH)."
+        data_tests: [not_null]
+      - name: future_rpi_pct
+        description: "Empirical 75th/50th/25th percentile UK RPI inflation (legally drives Plan 2 interest)."
+        data_tests: [not_null]
+      - name: future_cpih_pct
+        description: "Empirical 75th/50th/25th percentile UK CPIH inflation (drives real purchasing-power deflation)."
+        data_tests: [not_null]
+      - name: window_months
+        description: "Exact count of trailing monthly ONS observations used (240 months)."
+        data_tests: [not_null]

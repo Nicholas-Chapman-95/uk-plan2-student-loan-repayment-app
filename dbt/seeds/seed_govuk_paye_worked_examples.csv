@@ -1,5 +1,8 @@
 example_id,monthly_income_gbp,annual_threshold_gbp,expected_monthly_threshold_gbp,expected_monthly_repayment_gbp,source_note
-below_threshold,2400,29385,2448,0,"Income below £2,448/mo Plan 2 threshold pays £0"
+slc_portal_2448,2448,29385,2448,0,"SLC Understanding Repayment portal example: at £2,448/mo threshold pays £0"
 govuk_2500_plan2,2500,29385,2448,4,"GOV.UK what-you-pay worked example: (£2,500 - £2,448) * 9% = £4.68 floored to £4"
-mid_career_4500,4500,29385,2448,184,"HMRC PAYE rule: floor((4500 - 2448) * 0.09) = floor(184.68) = £184"
-high_earner_7000,7000,29385,2448,409,"HMRC PAYE rule: floor((7000 - 2448) * 0.09) = floor(409.68) = £409"
+slc_portal_2600,2600,29385,2448,13,"SLC Understanding Repayment portal example: (£2,600 - £2,448) * 9% = £13.68 floored to £13"
+slc_portal_3200,3200,29385,2448,67,"SLC Understanding Repayment portal example: (£3,200 - £2,448) * 9% = £67.68 floored to £67"
+slc_portal_3800,3800,29385,2448,121,"SLC Understanding Repayment portal example: (£3,800 - £2,448) * 9% = £121.68 floored to £121"
+slc_portal_4300,4300,29385,2448,166,"SLC Understanding Repayment portal example: (£4,300 - £2,448) * 9% = £166.68 floored to £166"
+slc_portal_5000,5000,29385,2448,229,"SLC Understanding Repayment portal example: (£5,000 - £2,448) * 9% = £229.68 floored to £229"

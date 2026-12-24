@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_govuk__plan2_interest_rates
+    description: "1:1 cleaned and typed GOV.UK Plan 2 interest rate and PMR cap intervals (2012–present, pure casting/renaming with zero domain derivations). Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: plan_code
+        description: "Student loan plan identifier (`plan_2`)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['plan_2']
+      - name: valid_from
+        description: "Inclusive start date of the interest rate or PMR cap window."
+        data_tests: [not_null, unique]
+      - name: valid_to
+        description: "Inclusive end date of the interest rate or PMR cap window."
+        data_tests: [not_null]
+      - name: min_rate_pct
+        description: "Minimum annual Plan 2 interest rate applied (effective RPI or flat PMR cap)."
+        data_tests: [not_null]
+      - name: max_rate_pct
+        description: "Maximum annual Plan 2 interest rate applied after any PMR cap."
+        data_tests: [not_null]
+      - name: uncapped_max_rate_pct
+        description: "Uncapped maximum interest rate published by GOV.UK where available."
+      - name: pmr_cap_pct
+        description: "Prevailing Market Rate (PMR) ceiling percentage if capped during this window."
+      - name: rate_type
+        description: "Regime classification from GOV.UK (e.g. `RPI+3%`, `RPI up to interest cap`, `Interest cap`)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['RPI+3%', 'RPI up to interest cap', 'Interest cap']
+      - name: is_pmr_capped
+        description: "True when a Prevailing Market Rate cap limits Plan 2 interest during this window."
+        data_tests: [not_null]
+      - name: source_section
+        description: "GOV.UK page section from which the row was parsed."
+      - name: source_url
+        description: "Canonical GOV.UK guidance URL."
+        data_tests: [not_null]
+      - name: source_updated_at
+        description: "Upstream GOV.UK public_updated_at ISO timestamp."

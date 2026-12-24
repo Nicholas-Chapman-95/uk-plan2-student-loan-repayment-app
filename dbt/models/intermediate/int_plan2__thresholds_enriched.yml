@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_plan2__thresholds_enriched
+    description: "Joins live GOV.UK Plan 2 lower thresholds with cited historical statutory upper thresholds (2016–2025) so every tax year carries both lower and upper bands. Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: plan_code
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null, unique]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: lower_threshold_gbp
+        data_tests: [not_null]
+      - name: upper_threshold_gbp
+        data_tests: [not_null]
+      - name: upper_threshold_source
+        data_tests: [not_null]

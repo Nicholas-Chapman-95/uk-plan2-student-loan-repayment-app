@@ -6,32 +6,37 @@ import { DuckDBConnection } from '@malloydata/db-duckdb';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SEMANTIC_DIR = path.resolve(__dirname, '..');
-const OUT_PATH = path.resolve(SEMANTIC_DIR, '..', 'web', 'public', 'data', 'malloy_manifest.json');
+const INDEX_FILE = path.join(SEMANTIC_DIR, 'index.malloy');
+const OUT_PATH = path.join(SEMANTIC_DIR, 'dist', 'malloy_manifest.json');
 
 const QUERIES = [
   {
+    id: 'trailing_20y_benchmarks',
+    malloyQuery: 'run: uk_macro__ons_macro_monthly -> trailing_20y_benchmarks',
+  },
+  {
     id: 'trailing_10y_benchmarks',
-    title: '10-Year ONS Macro Benchmarks (RPI, CPIH & UK Wage Growth)',
-    file: 'plan2_policy.malloy',
-    malloyQuery: 'run: ons_macro_monthly -> trailing_10y_benchmarks',
-    description:
-      'Governed 10-year UK macro averages computed from official ONS RPI (CZBH), CPIH (L55O), and Average Weekly Earnings (KAC3).',
+    malloyQuery: 'run: uk_macro__ons_macro_monthly -> trailing_10y_benchmarks',
+  },
+  {
+    id: 'annual_macro_history',
+    malloyQuery: 'run: uk_macro__ons_macro_monthly -> annual_macro_history',
   },
   {
     id: 'policy_by_tax_year',
-    title: 'Plan 2 Thresholds & Interest Rates by UK Tax Year',
-    file: 'plan2_policy.malloy',
-    malloyQuery: 'run: plan2_policy_monthly -> by_tax_year',
-    description:
-      'Nominal vs. CPIH-real Plan 2 repayment thresholds, applied interest ranges, and PMR cap relief across UK tax years.',
+    malloyQuery: 'run: plan2__policy_monthly -> by_tax_year',
   },
   {
     id: 'policy_by_cap_regime',
-    title: 'Months Under PMR Interest Cap Regimes (2012–2027)',
-    file: 'plan2_policy.malloy',
-    malloyQuery: 'run: plan2_policy_monthly -> by_cap_regime',
-    description:
-      'Breakdown of flat PMR cap vs. sliding-scale PMR cap vs. uncapped periods since Plan 2 launched.',
+    malloyQuery: 'run: plan2__policy_monthly -> by_cap_regime',
+  },
+  {
+    id: 'intervals_by_cap_regime',
+    malloyQuery: 'run: plan2__policy_intervals -> by_cap_regime',
+  },
+  {
+    id: 'active_policy_interval',
+    malloyQuery: 'run: plan2__policy_intervals -> active_policy',
   },
 ];
 
@@ -41,26 +46,22 @@ async function main() {
     readURL: async (url) => fs.readFile(fileURLToPath(url), 'utf-8'),
   };
   const runtime = new Runtime({ urlReader, connection });
-
-  const modelSource = await fs.readFile(path.join(SEMANTIC_DIR, 'plan2_policy.malloy'), 'utf-8');
+  const indexUrl = pathToFileURL(INDEX_FILE);
+  const indexSource = await fs.readFile(INDEX_FILE, 'utf-8');
   const compiledQueries = [];
 
   for (const q of QUERIES) {
-    const modelUrl = pathToFileURL(path.join(SEMANTIC_DIR, q.file));
-    const runner = runtime.loadModel(modelUrl).loadQuery(q.malloyQuery);
+    const runner = runtime.loadModel(indexUrl).loadQuery(q.malloyQuery);
     const rawSql = await runner.getSQL();
     const result = await runner.run({ rowLimit: 200 });
     const rows = result.data.toObject();
     if (!rows.length) throw new Error(`Malloy query ${q.id} returned 0 rows!`);
 
-    const browserSql = rawSql.replace(/'\.\.\/web\/public\/data\/([a-z0-9_]+)\.parquet'/gi, '$1');
     compiledQueries.push({
       id: q.id,
-      title: q.title,
-      file: q.file,
-      description: q.description,
+      file: 'index.malloy',
       malloyQuery: q.malloyQuery,
-      compiledSql: browserSql,
+      compiledSql: rawSql,
       rowCount: rows.length,
       rows,
     });
@@ -68,13 +69,14 @@ async function main() {
   }
 
   const manifest = {
-    models: { 'plan2_policy.malloy': modelSource },
+    entrypoint: 'index.malloy',
+    models: { 'index.malloy': indexSource },
     queries: compiledQueries,
   };
 
   await fs.mkdir(path.dirname(OUT_PATH), { recursive: true });
   await fs.writeFile(OUT_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
-  console.log(`Exported clean Malloy manifest → ${OUT_PATH}`);
+  console.log(`Exported validated Malloy manifest → ${OUT_PATH}`);
   await connection.close();
 }
 

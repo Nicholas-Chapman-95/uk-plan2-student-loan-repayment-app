@@ -1,0 +1,1 @@
+source: marts__dim_plan2_policy_monthly_table is duckdb.table('../web/public/data/dim_plan2_policy_monthly.parquet')

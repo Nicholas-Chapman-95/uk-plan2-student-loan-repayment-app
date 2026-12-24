@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: dim_plan2_policy_monthly
+    description: "Public monthly UK Plan 2 policy dimension (Sep 2012 – Aug 2027) combining statutory repayment thresholds, interest bands, PMR caps, contemporaneous ONS macro series, and CPIH-deflated real thresholds. Full-refresh table (rebuilt cleanly on every run because `lower_threshold_real_latest_gbp` rebases all historical months to the latest ONS CPIH index)."
+    config:
+      materialized: table
+      full_refresh: true
+      meta:
+        model_type: dimension_monthly
+        refresh_strategy: full_refresh
+    columns:
+      - name: month_date
+        description: "First day of the calendar month (primary key)."
+        data_tests: [not_null, unique]
+      - name: calendar_year
+        data_tests: [not_null]
+      - name: calendar_month
+        data_tests: [not_null]
+      - name: uk_tax_year
+        description: "UK tax year start year (e.g. `2026` covers Apr 2026 – Mar 2027)."
+        data_tests: [not_null]
+      - name: min_rate_pct
+        data_tests: [not_null]
+      - name: max_rate_pct
+        data_tests: [not_null]
+      - name: cap_regime
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - 'Flat PMR Cap (Cap < RPI)'
+                - 'Sliding-Scale PMR Cap'
+                - 'Uncapped (RPI to RPI+3%)'

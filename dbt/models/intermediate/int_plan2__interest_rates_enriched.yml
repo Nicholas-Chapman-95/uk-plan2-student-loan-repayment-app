@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: int_plan2__interest_rates_enriched
+    description: "Joins GOV.UK Plan 2 interest rate intervals with official ONS March RPI to compute uncapped maximum rates and PMR cap savings. Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: valid_from
+        data_tests: [not_null, unique]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: reference_march_date
+        description: "Foreign key to ONS monthly macro table for March RPI anchoring this interest window."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('int_ons__macro_monthly_pivoted')
+              field: period_date
+      - name: march_rpi_pct
+        data_tests: [not_null]
+      - name: min_rate_pct
+        data_tests: [not_null]
+      - name: max_rate_pct
+        data_tests: [not_null]
+      - name: uncapped_max_rate_pct
+        data_tests: [not_null]
+      - name: pmr_max_rate_saving_pp
+        data_tests: [not_null]

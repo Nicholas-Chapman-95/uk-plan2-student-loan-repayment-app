@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: stg_govuk__plan2_worked_examples
+    description: "1:1 cleaned GOV.UK Plan 2 income-to-interest worked examples used in dbt reconciliation tests. Materialized as a view."
+    config:
+      materialized: view
+    columns:
+      - name: plan_code
+        description: "Student loan plan identifier (`plan_2`)."
+        data_tests: [not_null]
+      - name: income_label
+        description: "Original income label text published on GOV.UK."
+        data_tests: [not_null]
+      - name: annual_income_gbp
+        description: "Worked-example annual income in GBP."
+        data_tests: [not_null, unique]
+      - name: uncapped_interest_rate_pct
+        description: "Uncapped RPI-plus sliding-scale interest rate published on GOV.UK."
+        data_tests: [not_null]
+      - name: applied_interest_rate_pct
+        description: "Actual applied interest rate after any PMR cap published on GOV.UK."
+        data_tests: [not_null]
+      - name: is_capped
+        description: "True when the PMR cap reduces the worked example's rate."
+        data_tests: [not_null]
+      - name: as_of_date
+        description: "Effective date used to join against the active Plan 2 policy window."
+        data_tests: [not_null]

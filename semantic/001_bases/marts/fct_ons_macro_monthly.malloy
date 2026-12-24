@@ -1,0 +1,1 @@
+source: marts__fct_ons_macro_monthly_table is duckdb.table('../web/public/data/fct_ons_macro_monthly.parquet')

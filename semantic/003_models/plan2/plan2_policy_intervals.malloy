@@ -1,0 +1,45 @@
+import { marts__dim_plan2_policy_intervals_table } from '../../001_bases/marts/dim_plan2_policy_intervals.malloy'
+import { marts__fct_ons_macro_monthly_table } from '../../001_bases/marts/fct_ons_macro_monthly.malloy'
+
+#(doc) Curated SCD Type 2 UK Plan 2 policy intervals model over dbt mart dim_plan2_policy_intervals.
+source: plan2__policy_intervals is marts__dim_plan2_policy_intervals_table extend {
+  primary_key: interval_seq
+
+  #(doc) Official ONS monthly macro row for the statutory March RPI anchor date of this academic year.
+  join_one: reference_march_macro is marts__fct_ons_macro_monthly_table
+    on reference_march_date = reference_march_macro.period_date
+
+  measure:
+    #(doc) Count of distinct effective-dated policy intervals.
+    interval_count is count()
+    #(doc) Total calendar days covered by the selected policy intervals.
+    total_days is duration_days.sum()
+    #(doc) Duration-weighted mean maximum applied Plan 2 interest rate across variable-length SCD2 intervals.
+    weighted_avg_max_rate_pct is sum(max_rate_pct * duration_days) / sum(duration_days)
+    #(doc) Peak PMR cap interest saving across intervals in percentage points.
+    peak_pmr_saving_pp is pmr_max_rate_saving_pp.max()
+
+  view: by_cap_regime is {
+    group_by: cap_regime
+    aggregate:
+      interval_count
+      total_days
+      weighted_avg_max_rate_pct
+      peak_pmr_saving_pp
+    order_by: total_days desc
+  }
+
+  view: active_policy is {
+    where: is_current_interval = true
+    select:
+      valid_from
+      valid_to
+      lower_threshold_gbp
+      upper_threshold_gbp
+      min_rate_pct
+      max_rate_pct
+      pmr_cap_pct
+      cap_regime
+      reference_march_macro.rpi_yoy_pct
+  }
+}
