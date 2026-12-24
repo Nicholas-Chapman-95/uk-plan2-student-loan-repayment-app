@@ -1,6 +1,6 @@
 /**
  * Minimal DuckDB-WASM client.
- * Registers dbt-exported real-data Parquet tables + sql/plan2_macros.sql
+ * Registers dbt-exported real-data Parquet tables + bundled dbt/macros/plan2/*.sql
  * and runs Worst / Base / Best Plan 2 projections in a single SQL query.
  */
 

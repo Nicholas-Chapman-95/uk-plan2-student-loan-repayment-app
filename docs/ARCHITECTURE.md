@@ -32,7 +32,7 @@ flowchart LR
 
   subgraph L4["4. Interactive Web App (Browser)"]
     STATIC["Static Mart Parquets (~26 KB)\n+ Shared SQL Macro\n+ Precomputed Snapshot"]
-    WASM["DuckDB-WASM (in browser)\nRuns sql/plan2_macros.sql live"]
+    WASM["DuckDB-WASM (in browser)\nRuns compiled dbt Plan 2 macros live"]
     UI["HTML / Tailwind / Basecoat\n+ Apache ECharts"]
     STATIC --> WASM --> UI
   end
@@ -52,7 +52,7 @@ Every number in this project comes directly from official public UK endpoints �
 - **Office for National Statistics JSON (5 series):** Monthly RPI (`CZBH`, `CHAW`), CPIH (`L55O`, `L522`), and UK Average Weekly Earnings (`KAC3`).
 - **Safety rails:** HTTP retries with exponential backoff, CDID identity verification, cross-page threshold checks, explicit PyArrow schemas, atomic file replacement (`.tmp` → `os.replace`), and 12 automated `pytest` tests (including rollover-safe invariants and synthetic uncapped-year / mid-year cap-lift tests).
 
-### 2. Modelling & Verification (`dbt/` + `sql/plan2_macros.sql`)
+### 2. Modelling, Shared Macros & Verification (`dbt/`)
 We follow strict analytics-engineering layer boundaries inside DuckDB:
 - **Declared `sources`:** `_govuk__sources.yml` and `_ons__sources.yml` bind to normalized Parquet files via `meta.external_location` (zero hardcoded `read_parquet(...)` paths in SQL).
 - **Staging (`views`):** Strictly 1:1 cleaning, casting, and renaming — zero joins and zero pivots.
@@ -62,7 +62,8 @@ We follow strict analytics-engineering layer boundaries inside DuckDB:
   - `dim_plan2_policy_monthly`: Monthly Plan 2 policy history paired with contemporaneous ONS macro rates and CPIH-deflated real thresholds.
   - `fct_ons_macro_monthly`: Monthly UK macro history (`1989–present`) with exact trailing 240-month (20y) and 120-month (10y) flags.
   - `dim_ons_macro_regimes`: The 3 economically coupled 20-year ONS scenarios (**Low Pay · High Inflation**, **Average**, **Strong Pay · Low Inflation**).
-- **Automated Testing (157 checks):** Every model has its own co-located `.yml` schema with explicit `config.materialized` and `refresh_strategy`, foreign-key `relationships` checks, domain-bound assertions, SCD2 contiguity tests, and exact reconciliation against every live GOV.UK interest and SLC PAYE worked example.
+- **Single-source Plan 2 macros (`dbt/macros/plan2/*.sql`):** Five individual dbt macro files (one per DuckDB macro: uncapped rate, PMR-capped rate, HMRC PAYE monthly deduction, threshold uprating, and the monthly simulator) registered automatically in dbt on `on-run-start` and compiled into one `web/public/data/plan2_macros.sql` bundle for the browser — zero duplication.
+- **Automated Testing (158 checks):** Every model has its own co-located `.yml` schema with explicit `config.materialized` and `refresh_strategy`, foreign-key `relationships` checks, domain-bound assertions, SCD2 contiguity tests, simulator accounting invariants, and exact reconciliation against every live GOV.UK interest and SLC PAYE worked example.
 
 ### 3. Semantic Layer (`semantic/`)
 Mirrors the three-tier Malloy layout used in production analytics platforms (`001_bases → 002_transforms → 003_models → index.malloy`), reading **exclusively from the public dbt marts**:
@@ -72,7 +73,7 @@ Mirrors the three-tier Malloy layout used in production analytics platforms (`00
 
 ### 4. Interactive Browser App (`web/`)
 Everything runs client-side at **£0/month** on Cloudflare Workers Static Assets:
-- **Instant first paint:** Loads precomputed `default_snapshot.json` immediately, then hydrates **DuckDB-WASM** in the background with the exact same [`sql/plan2_macros.sql`](../sql/plan2_macros.sql) used in tests.
+- **Instant first paint:** Loads precomputed `default_snapshot.json` immediately, then hydrates **DuckDB-WASM** in the background with the exact same Plan 2 DuckDB macros compiled from [`dbt/macros/plan2/`](../dbt/macros/plan2/).
 - **Pure PAYE baseline (top half):** 3 plain-English questions (`current balance`, `graduation year`, `current salary`) → 3 scenario cards categorized as **Graduate tax**, **Payment trap**, or **Cleared early** → 1 Apache ECharts projection to the Debt Wipe date.
 - **Voluntary Overpayments decision tool (bottom half):** Instant `<1ms` break-even solver (minimum extra `£/mo` to beat PAYE only), dynamic situational quick-test presets (`2× PAYE`, `20% lump`, combo, `Pay off today`), time-saved + real/cash savings cards, and an auto-zoomed 2-line comparison chart.
 
@@ -85,7 +86,7 @@ flowchart TD
   CRON["GitHub Actions Weekly Cron\n(Thursdays 09:00 UTC)"] --> FETCH["Fetch GOV.UK + ONS\n+ ruff + pytest"]
   FETCH --> DIFF{"Upstream SHAs\nchanged?"}
   DIFF -- "No" --> STOP["Exit cleanly\n(0 file churn, 0 PRs)"]
-  DIFF -- "Yes" --> BUILD["dbt build (157 checks)\n+ export marts\n+ Malloy build\n+ Vite web build"]
+  DIFF -- "Yes" --> BUILD["dbt build (158 checks)\n+ export marts & macros\n+ Malloy build\n+ Vite web build"]
   BUILD --> PR["Open Review PR\n(auto-files GitHub Issue on failure)"]
 ```
 

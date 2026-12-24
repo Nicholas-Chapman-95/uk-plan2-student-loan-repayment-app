@@ -1,20 +1,35 @@
-"""Direct DuckDB invariant & edge-case tests for sql/plan2_macros.sql and dbt macro parity."""
+"""Direct DuckDB invariant & edge-case tests for single-file dbt Plan 2 macros."""
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import duckdb
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-MACRO_SQL = REPO_ROOT / "sql" / "plan2_macros.sql"
-DBT_MACRO = REPO_ROOT / "dbt" / "macros" / "register_plan2_macros.sql"
+sys.path.insert(0, str(REPO_ROOT / "dbt" / "scripts"))
+
+from export_artifacts import DBT_PLAN2_MACROS_DIR, PLAN2_MACRO_ORDER, bundle_plan2_macros
+
+REGISTER_MACRO = REPO_ROOT / "dbt" / "macros" / "register_plan2_macros.sql"
+EXPORTED_BUNDLE = REPO_ROOT / "web" / "public" / "data" / "plan2_macros.sql"
 
 
 def _con() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect(":memory:")
-    con.execute(MACRO_SQL.read_text(encoding="utf-8"))
+    con.execute(bundle_plan2_macros())
     return con
+
+
+def test_every_plan2_macro_file_is_registered_and_exported() -> None:
+    on_disk = sorted(p.stem for p in DBT_PLAN2_MACROS_DIR.glob("*.sql"))
+    assert on_disk == sorted(PLAN2_MACRO_ORDER)
+    register_sql = REGISTER_MACRO.read_text(encoding="utf-8")
+    for name in PLAN2_MACRO_ORDER:
+        assert f"ddl_{name}()" in register_sql
+    if EXPORTED_BUNDLE.exists():
+        assert EXPORTED_BUNDLE.read_text(encoding="utf-8") == bundle_plan2_macros()
 
 
 def test_scalar_null_and_degenerate_threshold_guards() -> None:
@@ -37,7 +52,6 @@ def test_simulate_in_study_borrower_pays_zero_paye_until_april_after_graduation(
         ORDER BY step_month
         """
     ).fetchall()
-    # Before Apr 2029 (grad 2028 + 1), PAYE must be £0 and interest must be max rate (6.0% capped, then 6.4% RPI+3%)
     pre = [r for r in rows if str(r[1]) < "2029-04-01"]
     post = [r for r in rows if str(r[1]) >= "2029-04-01"]
     assert pre and all(r[2] == 0.0 for r in pre)
@@ -74,15 +88,3 @@ def test_simulate_accounting_identity_and_null_cap_end_date() -> None:
     for step, opening, interest, paye, vol, wiped, closing in rows:
         lhs = round(opening + interest - paye - vol - wiped, 2)
         assert abs(lhs - closing) <= 0.03, f"Balance identity drift at step {step}: {lhs} vs {closing}"
-
-
-def test_dbt_macro_scalar_parity_with_sql_plan2_macros() -> None:
-    src = MACRO_SQL.read_text(encoding="utf-8")
-    dbt = DBT_MACRO.read_text(encoding="utf-8")
-    for macro_name in (
-        "plan2_uncapped_interest_rate_pct",
-        "plan2_effective_interest_rate_pct",
-        "plan2_monthly_paye_repayment",
-        "plan2_projected_threshold",
-    ):
-        assert macro_name in src and macro_name in dbt

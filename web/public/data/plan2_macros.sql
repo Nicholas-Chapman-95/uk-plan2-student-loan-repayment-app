@@ -1,12 +1,11 @@
 -- =============================================================================
--- Single Source of Truth: UK Plan 2 Student Loan DuckDB SQL Macros
--- Executed identically by:
---   1. dbt Core + dbt-duckdb (GOV.UK & accounting invariant tests)
---   2. DuckDB-WASM in the browser (live repayment & overpayment projection)
+-- GENERATED FILE — DO NOT EDIT DIRECTLY.
+-- Compiled from single-file dbt macros in dbt/macros/plan2/*.sql
+-- Executed identically in dbt-duckdb and browser DuckDB-WASM.
 -- =============================================================================
 
--- 1. Plan 2 Sliding-Scale Variable Interest Rate with Optional PMR Cap
---    Formula: min(cap, rpi + 3% * clamp((income - lower) / (upper - lower), 0, 1))
+-- Plan 2 sliding-scale variable interest rate before any PMR cap:
+--   rpi + 3% * clamp((income - lower) / (upper - lower), 0, 1)
 CREATE OR REPLACE MACRO plan2_uncapped_interest_rate_pct(
     annual_income,
     lower_threshold,
@@ -29,6 +28,7 @@ CREATE OR REPLACE MACRO plan2_uncapped_interest_rate_pct(
     END
 );
 
+-- Effective Plan 2 annual interest rate applying optional Prevailing Market Rate (PMR) cap
 CREATE OR REPLACE MACRO plan2_effective_interest_rate_pct(
     annual_income,
     lower_threshold,
@@ -48,7 +48,7 @@ CREATE OR REPLACE MACRO plan2_effective_interest_rate_pct(
     END
 );
 
--- 2. HMRC PAYE Monthly Repayment (whole-pound floored monthly threshold & whole-pound floored 9% deduction)
+-- HMRC PAYE monthly repayment: whole-pound floored monthly threshold & whole-pound floored 9% deduction
 CREATE OR REPLACE MACRO plan2_monthly_paye_repayment(
     monthly_gross_income,
     annual_lower_threshold
@@ -61,7 +61,8 @@ CREATE OR REPLACE MACRO plan2_monthly_paye_repayment(
     )
 );
 
--- 3. Threshold projection helper by UK tax year (6 April boundary)
+-- Projects annual Plan 2 lower/upper thresholds by UK tax year (6 April boundary)
+-- rounded to the nearest £5 per statutory uprating convention
 CREATE OR REPLACE MACRO plan2_projected_threshold(
     base_threshold,
     tax_year,
@@ -82,10 +83,10 @@ CREATE OR REPLACE MACRO plan2_projected_threshold(
     END
 );
 
--- 4. Monthly Plan 2 Repayment Trajectory (tracks BOTH Active Strategy w/ optional overpayments
---    AND the PAYE-only Baseline in parallel).
---    Precomputes the deterministic monthly schedule once via range(), keeping the recursive
---    balance recurrence free of LATERAL joins.
+-- Monthly Plan 2 repayment trajectory tracking BOTH the active strategy (with optional
+-- voluntary lump-sum / monthly overpayments) and the PAYE-only baseline in parallel.
+-- Precomputes the deterministic monthly schedule once via range(), keeping the recursive
+-- balance recurrence free of LATERAL joins.
 CREATE OR REPLACE MACRO simulate_plan2_monthly(
     p_start_balance,
     p_start_salary,

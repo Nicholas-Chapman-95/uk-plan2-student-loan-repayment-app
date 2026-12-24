@@ -19,9 +19,9 @@ flowchart LR
 ```
 
 - **Layer 1 — Ingestion (`ingestion/` + `.github/workflows/refresh-data.yml`):** Downloads live GOV.UK Plan 2 rules and ONS RPI (`CZBH`), CPIH (`L55O`), and AWE (`KAC3`) series with retries, atomic writes, explicit Arrow schemas, and rollover-safe tests. A weekly Thursday GitHub Action checks for changes, skips downstream work when nothing changed, and opens a GitHub Issue if an upstream source breaks.
-- **Layer 2 — dbt Core + DuckDB (`dbt/`):** Declared `dbt-duckdb` sources, strict 1:1 staging views, intermediate joins and SCD Type 2 boundary stitching, and 4 full-refresh public mart tables (`dim_plan2_policy_intervals`, `dim_plan2_policy_monthly`, `fct_ons_macro_monthly`, `dim_ons_macro_regimes`) backed by 157 automated checks.
+- **Layer 2 — dbt Core + DuckDB (`dbt/`):** Declared `dbt-duckdb` sources, strict 1:1 staging views, intermediate joins and SCD Type 2 boundary stitching, 4 full-refresh public mart tables (`dim_plan2_policy_intervals`, `dim_plan2_policy_monthly`, `fct_ons_macro_monthly`, `dim_ons_macro_regimes`), and 5 single-file Plan 2 DuckDB macros in `dbt/macros/plan2/`, backed by 158 automated checks.
 - **Layer 3 — Malloy Semantic Layer (`semantic/`):** Layered `001_bases → 002_transforms → 003_models → index.malloy` over the public marts only, with duration-weighted historical metrics and 7 validated analysis views.
-- **Layer 4 — Browser Data App (`web/` + `sql/plan2_macros.sql`):** Runs the exact same DuckDB SQL macro in the browser via DuckDB-WASM as our dbt tests run on the warehouse. Compares 3 coupled 20-year ONS regimes (**Low Pay · High Inflation**, **Average**, **Strong Pay · Low Inflation**), detects the payment trap, solves minimum break-even monthly overpayments, and contrasts PAYE-only vs. overpayment trajectories.
+- **Layer 4 — Browser Data App (`web/`):** Runs the exact same DuckDB SQL macros compiled from `dbt/macros/plan2/` in the browser via DuckDB-WASM as our dbt tests run on the warehouse. Compares 3 coupled 20-year ONS regimes (**Low Pay · High Inflation**, **Average**, **Strong Pay · Low Inflation**), detects the payment trap, solves minimum break-even monthly overpayments, and contrasts PAYE-only vs. overpayment trajectories.
 
 ---
 
@@ -34,7 +34,7 @@ uv run ruff check ingestion/
 uv run python -m ingestion.run_ingestion
 uv run pytest -v
 
-# 2. Layer 2 — Build dbt models (157 checks), export 4 public mart Parquets & SQL macro
+# 2. Layer 2 — Build dbt models (158 checks), export 4 public mart Parquets & bundled dbt macros
 mkdir -p data/warehouse
 (cd dbt && uv run dbt build --profiles-dir .)
 uv run python dbt/scripts/export_artifacts.py

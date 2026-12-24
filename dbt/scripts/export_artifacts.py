@@ -1,19 +1,48 @@
-"""Export public dbt mart Parquets, shared SQL macro, and default snapshot (marts-only)."""
+"""Export public dbt mart Parquets, compiled Plan 2 SQL macros, and default snapshot (marts-only)."""
 
 from __future__ import annotations
 
 import json
-import shutil
 from datetime import date
 from pathlib import Path
 
 import duckdb
+from jinja2 import Environment, FileSystemLoader
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 WAREHOUSE_PATH = REPO_ROOT / "data" / "warehouse" / "plan2.duckdb"
 RAW_MANIFEST_PATH = REPO_ROOT / "data" / "raw" / "manifest.json"
-MACRO_SQL_PATH = REPO_ROOT / "sql" / "plan2_macros.sql"
+DBT_PLAN2_MACROS_DIR = REPO_ROOT / "dbt" / "macros" / "plan2"
 OUT_DIR = REPO_ROOT / "web" / "public" / "data"
+
+# Dependency-ordered list of Plan 2 dbt macro files (1 DuckDB macro per file)
+PLAN2_MACRO_ORDER = (
+    "plan2_uncapped_interest_rate_pct",
+    "plan2_effective_interest_rate_pct",
+    "plan2_monthly_paye_repayment",
+    "plan2_projected_threshold",
+    "simulate_plan2_monthly",
+)
+
+
+def bundle_plan2_macros(macros_dir: Path = DBT_PLAN2_MACROS_DIR) -> str:
+    """Compile the single-file dbt macros in dbt/macros/plan2/*.sql into one DuckDB SQL bundle."""
+    env = Environment(loader=FileSystemLoader(str(macros_dir)), autoescape=False)
+    sections = [
+        (
+            "-- =============================================================================\n"
+            "-- GENERATED FILE — DO NOT EDIT DIRECTLY.\n"
+            "-- Compiled from single-file dbt macros in dbt/macros/plan2/*.sql\n"
+            "-- Executed identically in dbt-duckdb and browser DuckDB-WASM.\n"
+            "-- ============================================================================="
+        )
+    ]
+    for name in PLAN2_MACRO_ORDER:
+        tmpl = env.get_template(f"{name}.sql")
+        macro_fn = getattr(tmpl.module, f"ddl_{name}")
+        ddl = str(macro_fn()).strip()
+        sections.append(ddl)
+    return "\n\n".join(sections) + "\n"
 
 
 def main() -> None:
@@ -46,8 +75,9 @@ def main() -> None:
         )
         row_counts[tbl] = count
 
-    # 2. Copy single-source-of-truth DuckDB SQL macro file for DuckDB-WASM
-    shutil.copy2(MACRO_SQL_PATH, OUT_DIR / "plan2_macros.sql")
+    # 2. Bundle single-source-of-truth dbt/macros/plan2/*.sql for DuckDB-WASM (1 HTTP fetch)
+    bundled_macro_sql = bundle_plan2_macros()
+    (OUT_DIR / "plan2_macros.sql").write_text(bundled_macro_sql, encoding="utf-8")
 
     # 3. Read currently active GOV.UK policy from public mart dim_plan2_policy_intervals
     active = con.execute(
@@ -104,7 +134,7 @@ def main() -> None:
     sim_start_date = date.today().replace(day=1)
     sim_start_iso = sim_start_date.isoformat()
     mem = duckdb.connect(":memory:")
-    mem.execute(MACRO_SQL_PATH.read_text(encoding="utf-8"))
+    mem.execute(bundled_macro_sql)
     default_inputs = {
         "balance": 45000,
         "graduationYear": 2020,
@@ -182,7 +212,8 @@ def main() -> None:
     }
     (OUT_DIR / "pipeline_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(
-        f"Exported marts-only artifacts ({win_start}..{win_end}, n={win_months}): "
+        f"Exported marts-only artifacts + {len(PLAN2_MACRO_ORDER)} bundled dbt macros "
+        f"({win_start}..{win_end}, n={win_months}): "
         f"Low={brackets['worst']['salaryGrowth']}%/{brackets['worst']['futureRpi']}%, "
         f"Avg={brackets['base']['salaryGrowth']}%/{brackets['base']['futureRpi']}%, "
         f"High={brackets['best']['salaryGrowth']}%/{brackets['best']['futureRpi']}%"

@@ -1,0 +1,15 @@
+version: 2
+
+macros:
+  - name: ddl_plan2_uncapped_interest_rate_pct
+    description: Returns DuckDB CREATE MACRO DDL for the uncapped Plan 2 sliding-scale interest rate (RPI to RPI + 3%).
+  - name: ddl_plan2_effective_interest_rate_pct
+    description: Returns DuckDB CREATE MACRO DDL for the effective Plan 2 interest rate after applying an optional PMR cap.
+  - name: ddl_plan2_monthly_paye_repayment
+    description: Returns DuckDB CREATE MACRO DDL for HMRC whole-pound floored 9% monthly PAYE repayments.
+  - name: ddl_plan2_projected_threshold
+    description: Returns DuckDB CREATE MACRO DDL for UK tax-year threshold projections rounded to the nearest £5.
+  - name: ddl_simulate_plan2_monthly
+    description: Returns DuckDB CREATE MACRO TABLE DDL for the dual-track monthly Plan 2 balance and overpayment simulator.
+  - name: register_plan2_duckdb_macros
+    description: Registers all five Plan 2 DuckDB macros during dbt on-run-start so models and tests share one definition with DuckDB-WASM.
