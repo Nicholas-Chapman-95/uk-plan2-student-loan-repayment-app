@@ -122,20 +122,38 @@ function buildFullTimeline(startDateStr, wipeYear) {
 }
 
 function renderAssumptionRows(br, s, isReal) {
-  const realDiff = Number(br.salaryGrowth) - Number(br.futureCpih);
+  const salGrowth = Number(br.salaryGrowth);
+  const rpi = Number(br.futureRpi);
+  const cpih = Number(br.futureCpih);
+  const realDiff = salGrowth - cpih;
   const realSign = realDiff >= 0 ? '+' : '−';
-  const finalSal = isReal ? s.baseFinalSalaryReal : s.baseFinalSalaryNominal;
+  const endYear = s.baseEndLabel.slice(-4);
   const rows = [
-    ['Salary growth', `+${Number(br.salaryGrowth).toFixed(1)}% (${realSign}${Math.abs(realDiff).toFixed(1)}% real)`],
-    ['Future RPI', `${Number(br.futureRpi).toFixed(1)}%`],
-    [`Est. salary (${s.baseEndLabel.slice(-4)})`, `${fmtGBP(finalSal)}/yr`],
+    {
+      label: 'Salary growth',
+      value: `+${salGrowth.toFixed(1)}%/yr`,
+      sub: `${realSign}${Math.abs(realDiff).toFixed(1)}% after inflation`,
+    },
+    {
+      label: 'RPI / CPIH',
+      value: `${rpi.toFixed(1)}% / ${cpih.toFixed(1)}%`,
+      sub: '',
+    },
+    {
+      label: `Est. salary (${endYear})`,
+      value: `${fmtGBP(s.baseFinalSalaryNominal)}/yr`,
+      sub: isReal ? `${fmtGBP(s.baseFinalSalaryReal)} in today's £` : '',
+    },
   ];
   return rows
     .map(
-      ([label, value]) => `
-      <div class="flex items-center justify-between gap-2">
+      ({ label, value, sub }) => `
+      <div class="flex items-baseline justify-between gap-2">
         <dt class="text-[var(--text-muted)]">${label}</dt>
-        <dd class="font-mono-tech font-medium text-[var(--text-primary)]">${value}</dd>
+        <dd class="text-right">
+          <div class="font-mono-tech font-medium text-[var(--text-primary)]">${value}</div>
+          ${sub ? `<div class="text-[11px] text-[var(--text-muted)]">${sub}</div>` : ''}
+        </dd>
       </div>
     `
     )
