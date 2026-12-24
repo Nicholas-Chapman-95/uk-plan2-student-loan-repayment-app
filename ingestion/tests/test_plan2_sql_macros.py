@@ -10,7 +10,7 @@ import duckdb
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT / "dbt" / "scripts"))
 
-from export_artifacts import DBT_PLAN2_MACROS_DIR, PLAN2_MACRO_ORDER, bundle_plan2_macros
+from bundle_macros import DBT_PLAN2_MACROS_DIR, PLAN2_MACRO_ORDER, bundle_plan2_macros
 
 REGISTER_MACRO = REPO_ROOT / "dbt" / "macros" / "register_plan2_macros.sql"
 EXPORTED_BUNDLE = REPO_ROOT / "web" / "public" / "data" / "plan2_macros.sql"

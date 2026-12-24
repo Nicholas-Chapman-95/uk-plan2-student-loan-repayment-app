@@ -1,0 +1,127 @@
+/* Site chrome (header, nav, theme button, footer) matching nick-chapman.co.uk */
+
+@layer components {
+  .font-mono-tech {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .site-header {
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--bg-canvas);
+  }
+
+  .shell-container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 58px;
+  }
+
+  .brand {
+    font-weight: 600;
+    font-size: 0.98rem;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  .nav-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .site-nav a {
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .site-nav a:hover {
+    color: var(--text-primary);
+  }
+
+  .site-nav a[aria-current="page"] {
+    color: var(--accent-brand);
+  }
+
+  .theme-btn {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.75rem;
+    padding: 0.34rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .theme-btn:hover {
+    border-color: var(--accent-brand);
+    color: var(--accent-brand);
+  }
+
+  .site-footer {
+    margin-top: 4rem;
+    border-top: 1px solid var(--border-hairline);
+    padding: 1.5rem 0;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.15rem;
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .footer-link:hover {
+    color: var(--accent-brand);
+  }
+}
+
+@media (max-width: 640px) {
+  .shell-container {
+    padding: 0 1rem;
+  }
+
+  .site-nav {
+    gap: 0.7rem;
+    font-size: 0.8rem;
+  }
+}

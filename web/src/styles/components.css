@@ -1,0 +1,109 @@
+/* Reusable calculator UI primitives: cards, segmented toggles, assumption table, status badges */
+
+@layer components {
+  .editorial-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius);
+  }
+
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    padding: 3px;
+    background: var(--bg-terminal);
+    border: 1px solid var(--border-hairline);
+    border-radius: 0.5rem;
+    gap: 2px;
+  }
+
+  .segmented button {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.72rem;
+    border-radius: 0.36rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .segmented button.active {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    font-weight: 600;
+  }
+
+  .scenario-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .scenario-table th,
+  .scenario-table td {
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid var(--border-hairline);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .scenario-table thead th {
+    font-weight: 600;
+    background: var(--bg-terminal);
+    font-size: 0.78rem;
+  }
+
+  .scenario-table tbody th {
+    font-weight: 600;
+  }
+
+  .scenario-table .col-base {
+    background: var(--accent-soft);
+  }
+
+  .outcome-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 0.2rem 0.52rem;
+    border-radius: 999px;
+    white-space: normal;
+  }
+
+  .outcome-badge.clears,
+  .outcome-badge.win {
+    background: var(--positive-soft);
+    color: var(--positive);
+  }
+
+  .outcome-badge.writeoff {
+    background: var(--bg-chip);
+    color: var(--text-muted);
+    border: 1px solid var(--border-hairline);
+  }
+
+  .outcome-badge.trap {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .outcome-badge.lose {
+    background: var(--negative-soft);
+    color: var(--negative);
+  }
+}
+
+@media (max-width: 640px) {
+  .segmented button {
+    min-height: 36px;
+  }
+}

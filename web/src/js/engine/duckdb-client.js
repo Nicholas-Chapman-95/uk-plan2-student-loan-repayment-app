@@ -1,11 +1,11 @@
 /**
- * Minimal DuckDB-WASM client.
- * Registers dbt-exported real-data Parquet tables + bundled dbt/macros/plan2/*.sql
- * and runs Worst / Base / Best Plan 2 projections in a single SQL query.
+ * DuckDB-WASM client.
+ * Loads the 4 public dbt mart Parquets + compiled Plan 2 SQL macros and executes
+ * all three economic regime projections in a single query.
  */
 
 import * as duckdb from '@duckdb/duckdb-wasm';
-import { getCurrentMonthIso } from './state.js';
+import { getCurrentMonthIso } from '../state.js';
 
 const BASE = import.meta.env.BASE_URL || '/';
 
@@ -171,76 +171,4 @@ export async function runThreeBracketProjection(state, activePolicy) {
     scenarios,
     elapsedMs: Math.round(performance.now() - t0),
   };
-}
-
-/**
- * Finds the minimum extra monthly overpayment (in £25/mo increments, up to £5,000/mo)
- * needed for each Payment-trap scenario to bring total repayments strictly below PAYE-only,
- * holding the user's current one-off lump sum fixed.
- * Uses the exact monthly rate, threshold, and salary schedule already returned by DuckDB-WASM
- * so it completes in <1ms without blocking the WASM worker queue.
- */
-export function findBreakevenMonthlyOverpay(state, scenarios, scenarioKeys) {
-  const out = { real: {}, nominal: {} };
-  const startBalance = Math.max(0, Number(state.balance) || 0);
-  const lump = Math.max(0, Number(state.lumpSum) || 0);
-  if (!scenarioKeys.length || startBalance <= 0) return out;
-
-  const evalMonthly = (rows, futureCpihPct, monthlyExtra) => {
-    const lumpApplied = Math.min(startBalance, lump);
-    let bal = Math.max(0, startBalance - lumpApplied);
-    let cumNom = lumpApplied;
-    let cumReal = lumpApplied;
-    const cpihRate = (Number(futureCpihPct) || 2.5) / 100.0;
-
-    for (let i = 1; i < rows.length; i += 1) {
-      if (bal <= 0.01) break;
-      const r = rows[i];
-      const schedPaye = Math.floor(
-        0.09 * Math.max(0, Number(r.annual_salary) / 12.0 - Math.floor(Number(r.lower_threshold) / 12.0))
-      );
-      const due = bal * (1.0 + Number(r.annual_interest_rate_pct) / 1200.0);
-      const paid = Math.min(due, schedPaye + monthlyExtra);
-      const deflator = Math.pow(1.0 + cpihRate, Number(r.step_month) / 12.0);
-      cumNom += paid;
-      cumReal += paid / deflator;
-      bal = r.is_write_off_month ? 0.0 : Math.max(0.0, due - paid);
-    }
-    return { cumNom, cumReal };
-  };
-
-  for (const key of scenarioKeys) {
-    const rows = scenarios[key];
-    if (!rows || !rows.length) continue;
-    const last = rows[rows.length - 1];
-    const cpihPct = state.brackets[key]?.futureCpih ?? 2.5;
-
-    for (const basis of ['real', 'nominal']) {
-      const baseRepaid = basis === 'real' ? Number(last.base_cum_repaid_real) : Number(last.base_cum_repaid_nominal);
-      if (baseRepaid <= startBalance + 100) {
-        out[basis][key] = null;
-        continue;
-      }
-
-      // Binary search £0..£5,000 in £25 increments (8 iterations, <0.1ms)
-      let lo = 0;
-      let hi = 200;
-      let best = null;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const m = mid * 25;
-        const res = evalMonthly(rows, cpihPct, m);
-        const repaid = basis === 'real' ? res.cumReal : res.cumNom;
-        const saved = baseRepaid - repaid;
-        if (saved > 1) {
-          best = { monthly: m, saved };
-          hi = mid - 1;
-        } else {
-          lo = mid + 1;
-        }
-      }
-      out[basis][key] = best;
-    }
-  }
-  return out;
 }

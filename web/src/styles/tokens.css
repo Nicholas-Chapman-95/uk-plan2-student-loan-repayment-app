@@ -1,0 +1,132 @@
+/* ==========================================================================
+   DESIGN.md Token Bridge — Warm Editorial (nick-chapman.co.uk)
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #fcfbf8;
+  --bg-surface: #ffffff;
+  --bg-terminal: #f6f3ec;
+  --bg-chip: #faf8f3;
+  --grid-line: rgba(24, 24, 27, 0.04);
+  --text-primary: #18181b;
+  --text-muted: #57534e;
+  --accent-brand: #b84a2b;
+  --accent-hover: #9e3c21;
+  --accent-soft: rgba(184, 74, 43, 0.08);
+  --border-hairline: #e7e4dd;
+  --wire: #d4cdc0;
+  /* WCAG AA >= 4.5:1 against soft tinted badges */
+  --positive: #146c35;
+  --positive-soft: rgba(20, 108, 53, 0.1);
+  --warning: #92400e;
+  --warning-soft: rgba(146, 64, 14, 0.11);
+  --negative: #991b1b;
+  --negative-soft: rgba(153, 27, 27, 0.1);
+
+  --background: #fcfbf8;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #b84a2b;
+  --primary-foreground: #fcfbf8;
+  --secondary: #f6f3ec;
+  --secondary-foreground: #18181b;
+  --muted: #f6f3ec;
+  --muted-foreground: #57534e;
+  --accent: #faf8f3;
+  --accent-foreground: #18181b;
+  --destructive: #991b1b;
+  --destructive-foreground: #fcfbf8;
+  --border: #e7e4dd;
+  --input: #e7e4dd;
+  --ring: #b84a2b;
+  --radius: 0.75rem;
+}
+
+[data-theme="dark"],
+.dark {
+  --bg-canvas: #111214;
+  --bg-surface: #181a1d;
+  --bg-terminal: #16181c;
+  --bg-chip: #1f2228;
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --text-primary: #f4f4f5;
+  --text-muted: #9ca3af;
+  --accent-brand: #e06d4b;
+  --accent-hover: #eb8061;
+  --accent-soft: rgba(224, 109, 75, 0.12);
+  --border-hairline: #27272a;
+  --wire: #343842;
+  --positive: #4ade80;
+  --positive-soft: rgba(74, 222, 128, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+  --negative: #f87171;
+  --negative-soft: rgba(248, 113, 113, 0.15);
+
+  --background: #111214;
+  --foreground: #f4f4f5;
+  --card: #181a1d;
+  --card-foreground: #f4f4f5;
+  --popover: #181a1d;
+  --popover-foreground: #f4f4f5;
+  --primary: #e06d4b;
+  --primary-foreground: #111214;
+  --secondary: #1f2228;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1f2228;
+  --muted-foreground: #9ca3af;
+  --accent: #1f2228;
+  --accent-foreground: #f4f4f5;
+  --destructive: #ef4444;
+  --destructive-foreground: #f4f4f5;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #e06d4b;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--accent-brand);
+  }
+
+  body {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:focus-visible,
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--accent-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

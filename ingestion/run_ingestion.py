@@ -13,7 +13,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ingestion.fetch_sources import fetch_all_sources, write_bytes_atomic
-from ingestion.parse_govuk import (
+from ingestion.govuk import (
     parse_plan2_interest_rates,
     parse_plan2_thresholds,
     parse_plan2_worked_examples,

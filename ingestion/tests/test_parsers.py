@@ -10,7 +10,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 import pytest
 
-from ingestion.parse_govuk import (
+from ingestion.govuk import (
     parse_plan2_interest_rates,
     parse_plan2_thresholds,
     parse_plan2_worked_examples,
