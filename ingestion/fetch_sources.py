@@ -67,6 +67,12 @@ SOURCES: tuple[SourceSpec, ...] = (
         publisher="ONS",
         description="CPIH Index: All Items 2015=100 (L522)",
     ),
+    SourceSpec(
+        key="ons_awe_yoy",
+        url="https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/timeseries/kac3/lms/data",
+        publisher="ONS",
+        description="Average Weekly Earnings: Whole Economy YoY 3-Month Avg Growth % (KAC3)",
+    ),
 )
 
 

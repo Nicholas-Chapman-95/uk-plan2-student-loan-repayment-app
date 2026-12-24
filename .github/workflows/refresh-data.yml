@@ -2,8 +2,8 @@ name: Scheduled GOV.UK & ONS Data Refresh
 
 on:
   schedule:
-    # Run on the 20th of Jan, Apr, Jul, Sep, Oct (after ONS inflation & Apr/Sep SLC updates)
-    - cron: "0 7 20 1,4,7,9,10 *"
+    # Run monthly on the 20th (after ONS inflation/earnings & Apr/Sep GOV.UK updates)
+    - cron: "0 7 20 * *"
   workflow_dispatch:
 
 permissions:

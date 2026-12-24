@@ -59,13 +59,29 @@ def run(offline: bool = False) -> dict[str, Any]:
         ),
     }
 
+    manifest_path = RAW_DIR / "manifest.json"
+    prev_manifest = (
+        json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    )
+    prev_shas = {k: v.get("sha256") for k, v in prev_manifest.get("sources", {}).items()}
+    new_shas = {k: v.get("sha256") for k, v in fetched["manifest_sources"].items()}
+    data_changed = prev_shas != new_shas
+
+    # Preserve fetched_at_utc / generated_at_utc when upstream SHAs are unchanged so cron runs don't open empty PRs
+    if not data_changed and prev_manifest:
+        for k, src in fetched["manifest_sources"].items():
+            if k in prev_manifest.get("sources", {}) and "fetched_at_utc" in prev_manifest["sources"][k]:
+                src["fetched_at_utc"] = prev_manifest["sources"][k]["fetched_at_utc"]
+        generated_at = prev_manifest.get("generated_at_utc", datetime.now(UTC).isoformat())
+    else:
+        generated_at = datetime.now(UTC).isoformat()
+
     manifest = {
-        "generated_at_utc": datetime.now(UTC).isoformat(),
+        "generated_at_utc": generated_at,
         "mode": "offline" if offline else "live",
         "sources": fetched["manifest_sources"],
         "normalized_outputs": outputs,
     }
-    manifest_path = RAW_DIR / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 

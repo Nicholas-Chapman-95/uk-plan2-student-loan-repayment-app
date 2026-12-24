@@ -18,6 +18,7 @@ select
     max(case when series_id = 'CHAW' then value end) as rpi_index,
     max(case when series_id = 'L55O' then value end) as cpih_yoy_pct,
     max(case when series_id = 'L522' then value end) as cpih_index,
+    max(case when series_id = 'KAC3' then value end) as awe_yoy_pct,
     round(
         max(case when series_id = 'CZBH' then value end)
         - max(case when series_id = 'L55O' then value end),

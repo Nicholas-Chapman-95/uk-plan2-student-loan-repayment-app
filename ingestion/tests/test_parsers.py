@@ -32,6 +32,7 @@ def raw_payloads() -> dict[str, dict]:
         "ons_rpi_index",
         "ons_cpih_yoy",
         "ons_cpih_index",
+        "ons_awe_yoy",
     ]
     out = {}
     for k in keys:
@@ -115,12 +116,15 @@ def test_ons_macro_series_known_march_rpi(raw_payloads: dict[str, dict]) -> None
     rows = parse_ons_series(raw_payloads)
     rpi_yoy = {r["period_date"]: r["value"] for r in rows if r["series_id"] == "CZBH"}
     cpih_yoy = {r["period_date"]: r["value"] for r in rows if r["series_id"] == "L55O"}
+    awe_yoy = {r["period_date"]: r["value"] for r in rows if r["series_id"] == "KAC3"}
 
     # Verify ONS March RPI matches GOV.UK Plan 2 base RPI rates
     assert rpi_yoy[date(2024, 3, 1)] == 4.3
     assert rpi_yoy[date(2025, 3, 1)] == 3.2
     assert rpi_yoy[date(2026, 3, 1)] == 4.1
     assert date(2026, 11, 1) in cpih_yoy
+    assert len(awe_yoy) >= 250
+    assert date(2026, 10, 1) in awe_yoy
 
 
 def test_normalized_parquet_outputs_exist() -> None:

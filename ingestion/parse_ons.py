@@ -10,6 +10,7 @@ ONS_SERIES_MAP: dict[str, tuple[str, str]] = {
     "ons_rpi_index": ("CHAW", "rpi_index"),
     "ons_cpih_yoy": ("L55O", "cpih_yoy_pct"),
     "ons_cpih_index": ("L522", "cpih_index"),
+    "ons_awe_yoy": ("KAC3", "awe_yoy_pct"),
 }
 
 

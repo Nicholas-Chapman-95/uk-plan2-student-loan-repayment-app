@@ -52,6 +52,7 @@ select
     i.pmr_max_rate_saving_pp,
     o.rpi_yoy_pct as ons_rpi_yoy_pct,
     o.cpih_yoy_pct as ons_cpih_yoy_pct,
+    o.awe_yoy_pct as ons_awe_yoy_pct,
     o.rpi_cpih_wedge_pp,
     o.cpih_index as ons_cpih_index,
     -- Real-terms Plan 2 interest rate relative to contemporaneous CPIH inflation

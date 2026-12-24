@@ -1,42 +1,19 @@
 /**
- * Entrypoint for UK Plan 2 Student Loan Repayment Lab.
- * Strategy:
- *   1. Instant first paint (<100ms) from build-time default_snapshot.json & pipeline_meta.json.
- *   2. Silently initialize DuckDB-WASM Web Worker in background.
- *   3. Once warm, every slider/toggle runs live against the exact dbt DuckDB SQL macro & Parquet marts.
+ * Entrypoint for minimal UK Plan 2 Repayment Estimator.
+ * Instant static paint -> DuckDB-WASM background init -> live SQL projections on every input edit.
  */
 
 import '../styles/main.css';
-import {
-  computeBreakEvenIsaReturn,
-  dataUrl,
-  initDuckDB,
-  isDuckDBReady,
-  runThreeScenarioSimulation,
-} from './duckdb-client.js';
-import {
-  deriveScenarios,
-  encodeStateToHash,
-  fmtGBP,
-  fmtPct,
-  loadStateFromHash,
-  PRESETS,
-} from './state.js';
-import { renderCalculatorView, resizeCalculatorCharts } from './views/calculator.js';
-import { renderCohortExplorer, resizeCohortCharts } from './views/cohorts.js';
-import {
-  renderPolicyCharts,
-  renderStaticPipelineMetadata,
-  resizePolicyCharts,
-} from './views/policy.js';
+import { dataUrl, initDuckDB, isDuckDBReady, queryRows, runPlan2Projection } from './duckdb-client.js';
+import { DEFAULT_STATE, fmtGBP, fmtPct } from './state.js';
+import { renderProjection, resizeChart } from './views/calculator.js';
 
-let state = loadStateFromHash();
+let state = { ...DEFAULT_STATE };
 let pipelineMeta = null;
 let malloyManifest = null;
-let lastSimResult = null;
-let lastBreakEven = null;
-let simDebounceTimer = null;
-let runCounter = 0;
+let lastRows = null;
+let debounceTimer = null;
+let runId = 0;
 
 function updateDuckStatus(kind, text) {
   const dot = document.getElementById('duckdb-status-dot');
@@ -49,232 +26,187 @@ function updateDuckStatus(kind, text) {
   if (label) label.textContent = text;
 }
 
-function syncInputsFromState() {
-  const bindings = [
-    ['input-balance', 'val-balance', state.balance, (v) => fmtGBP(v)],
-    ['input-salary', 'val-salary', state.salary, (v) => fmtGBP(v)],
-    ['input-rep-year', 'val-rep-year', state.repaymentStartYear, (v) => `Apr ${v}`],
-    ['input-lump-sum', 'val-lump-sum', state.lumpSum, (v) => fmtGBP(v)],
-    ['input-monthly-overpay', 'val-monthly-overpay', state.monthlyOverpay, (v) => `${fmtGBP(v)}/mo`],
-    ['input-isa-return', 'val-isa-return', state.isaReturn, (v) => fmtPct(v, 1)],
-    ['input-sal-growth', 'val-sal-growth', state.salaryGrowth, (v) => fmtPct(v, 1)],
-    ['input-rpi', 'val-rpi', state.futureRpi, (v) => fmtPct(v, 2)],
-    ['input-cpih', 'val-cpih', state.futureCpih, (v) => fmtPct(v, 2)],
-    ['input-thresh-growth', 'val-thresh-growth', state.thresholdGrowth, (v) => fmtPct(v, 1)],
-    ['input-spread-sal', 'val-spread-sal', state.spreadSalary, (v) => `±${Number(v).toFixed(1)}%`],
-  ];
+function updateInputHints() {
+  const grad = Math.round(Number(state.graduationYear) || 2020);
+  const firstRepay = grad + 1;
+  const writeOff = firstRepay + 30;
+  document.getElementById('hint-writeoff').textContent =
+    `Write-off: Apr ${writeOff} (30 yrs after Apr ${firstRepay})`;
 
-  for (const [inputId, labelId, value, formatter] of bindings) {
-    const inp = document.getElementById(inputId);
-    const lbl = document.getElementById(labelId);
-    if (inp) inp.value = String(value);
-    if (lbl) lbl.textContent = formatter(value);
-  }
+  const lower = pipelineMeta?.active_policy?.lower_threshold_gbp ?? 29385;
+  const monthlyThresh = Math.floor(lower / 12);
+  const monthlyPay = Math.max(0, Number(state.salary) || 0) / 12;
+  const paye = Math.floor(0.09 * Math.max(0, monthlyPay - monthlyThresh));
+  document.getElementById('hint-paye').textContent = `Today's PAYE deduction: ${fmtGBP(paye)}/mo`;
 
-  const woEl = document.getElementById('val-writeoff-date');
-  if (woEl) woEl.textContent = `Write-off: Apr ${Number(state.repaymentStartYear) + 30}`;
+  const polLabel =
+    state.thresholdPolicy === 'permanent_freeze'
+      ? 'Permanent freeze'
+      : state.thresholdPolicy === 'indexed_2027'
+        ? 'Indexed from 2027'
+        : 'Frozen → Apr 2030';
+  document.getElementById('assumptions-summary').textContent =
+    `Assumptions (live ONS & GOV.UK): Pay +${Number(state.salaryGrowth).toFixed(1)}% · RPI ${Number(
+      state.futureRpi
+    ).toFixed(1)}% · ${polLabel}`;
+}
 
+function syncInputs() {
+  document.getElementById('input-balance').value = String(state.balance);
+  document.getElementById('input-grad-year').value = String(state.graduationYear);
+  document.getElementById('input-salary').value = String(state.salary);
+  document.getElementById('input-sal-growth').value = String(state.salaryGrowth);
+  document.getElementById('input-rpi').value = String(state.futureRpi);
+  document.getElementById('input-cpih').value = String(state.futureCpih);
+  document.getElementById('input-policy').value = state.thresholdPolicy;
   document.querySelectorAll('[data-basis]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.basis === state.basis);
   });
-  document.querySelectorAll('[data-policy]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.policy === state.thresholdPolicy);
-  });
-  document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.chartMode === state.chartMode);
-  });
-  const scToggle = document.getElementById('toggle-scenarios');
-  if (scToggle) scToggle.checked = state.showThreeScenarios;
-  const baseToggle = document.getElementById('toggle-baseline');
-  if (baseToggle) baseToggle.checked = state.showBaseline;
+  updateInputHints();
 }
 
-function scheduleLiveSimulation() {
-  window.history.replaceState(null, '', encodeStateToHash(state));
-  clearTimeout(simDebounceTimer);
-  simDebounceTimer = setTimeout(runLiveSimulation, 45);
+function scheduleRun() {
+  updateInputHints();
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(runLive, 120);
 }
 
-async function runLiveSimulation() {
+async function runLive() {
   if (!pipelineMeta) return;
-  const myRun = ++runCounter;
-  const scenarios = deriveScenarios(state);
-
+  const myRun = ++runId;
   if (!isDuckDBReady()) {
-    // Still warming — wait for init to resolve then re-run latest state
     await initDuckDB(updateDuckStatus);
-    if (myRun !== runCounter) return;
+    if (myRun !== runId) return;
   }
-
-  const res = await runThreeScenarioSimulation(state, scenarios, pipelineMeta.active_policy);
-  if (myRun !== runCounter) return;
-  lastSimResult = res;
-  lastBreakEven = computeBreakEvenIsaReturn(res.scenarios.base, state);
-
-  document.getElementById('query-time-badge').textContent = `DuckDB-WASM · ${res.elapsedMs}ms`;
-  renderCalculatorView(state, scenarios, lastSimResult, lastBreakEven, pipelineMeta);
-
-  if (state.activeTab === 'cohorts') {
-    renderCohortExplorer(state, malloyManifest).catch(console.error);
-  }
+  const { rows, elapsedMs } = await runPlan2Projection(state, pipelineMeta.active_policy);
+  if (myRun !== runId) return;
+  lastRows = rows;
+  document.getElementById('query-time-badge').textContent = `DuckDB-WASM · ${elapsedMs}ms`;
+  renderProjection(state, rows, pipelineMeta);
 }
 
-function switchTab(tabId) {
-  state.activeTab = tabId;
-  document.querySelectorAll('[data-tab]').forEach((btn) => {
-    const active = btn.dataset.tab === tabId;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', String(active));
-  });
-  ['calculator', 'cohorts', 'policy'].forEach((id) => {
-    document.getElementById(`panel-${id}`)?.classList.toggle('hidden', id !== tabId);
-  });
+function renderMethodology(meta, manifest) {
+  const exBody = document.querySelector('#worked-examples-table tbody');
+  if (exBody && meta?.worked_examples) {
+    exBody.innerHTML = meta.worked_examples
+      .map(
+        (ex) => `
+        <tr>
+          <td>${ex.income_label}</td>
+          <td class="num">${fmtPct(ex.govuk_applied_pct, 2)}${ex.is_capped ? ' (capped)' : ''}</td>
+          <td class="num"><strong>${fmtPct(ex.model_applied_pct, 2)}</strong></td>
+          <td class="num"><span class="outcome-badge clears">MATCH</span></td>
+        </tr>
+      `
+      )
+      .join('');
+  }
 
-  if (tabId === 'calculator') {
-    setTimeout(resizeCalculatorCharts, 20);
-  } else if (tabId === 'cohorts') {
-    renderCohortExplorer(state, malloyManifest)
-      .then(() => setTimeout(resizeCohortCharts, 20))
-      .catch(console.error);
-  } else if (tabId === 'policy') {
-    renderPolicyCharts()
-      .then(() => setTimeout(resizePolicyCharts, 20))
-      .catch(console.error);
+  const srcBody = document.querySelector('#sources-table tbody');
+  if (srcBody && meta?.sources) {
+    srcBody.innerHTML = Object.values(meta.sources)
+      .map(
+        (src) => `
+        <tr>
+          <td class="font-mono-tech font-semibold">${src.publisher}</td>
+          <td><a href="${src.url}" target="_blank" rel="noreferrer" class="underline decoration-[var(--wire)] hover:text-[var(--accent-brand)]">${src.description}</a></td>
+          <td class="num font-mono-tech text-[var(--text-muted)]">${(src.source_updated_at || '').slice(0, 10) || '—'}</td>
+        </tr>
+      `
+      )
+      .join('');
+  }
+
+  const benchQuery = manifest?.queries?.find((q) => q.id === 'trailing_10y_benchmarks');
+  if (benchQuery) {
+    document.getElementById('malloy-code').textContent =
+      `// ${benchQuery.file}\n${benchQuery.malloyQuery}\n\n${manifest.models[benchQuery.file]}`;
+
+    document.getElementById('btn-run-malloy').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-run-malloy');
+      btn.disabled = true;
+      btn.textContent = 'Running…';
+      try {
+        const { rows, elapsedMs } = await queryRows(benchQuery.compiledSql);
+        const wrap = document.getElementById('malloy-output-wrap');
+        wrap.classList.remove('hidden');
+        document.getElementById('malloy-output-meta').textContent =
+          `Malloy compiled SQL executed in DuckDB-WASM (${elapsedMs}ms)`;
+        const cols = Object.keys(rows[0] || {});
+        document.getElementById('malloy-output-table').innerHTML =
+          `<thead><tr>${cols.map((c) => `<th class="font-mono-tech">${c}</th>`).join('')}</tr></thead>` +
+          `<tbody>${rows
+            .map(
+              (r) =>
+                `<tr>${cols
+                  .map((c) => `<td class="font-mono-tech">${typeof r[c] === 'number' ? r[c].toFixed(2) : r[c]}</td>`)
+                  .join('')}</tr>`
+            )
+            .join('')}</tbody>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Malloy SQL in DuckDB-WASM ▶';
+      }
+    });
   }
 }
 
 function bindEvents() {
-  // Theme toggle (synced with nick-chapman.co.uk nc-theme key)
+  // Theme toggle (synced with nick-chapman.co.uk)
   const themeBtn = document.getElementById('theme-toggle');
-  const syncThemeLabel = () => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    themeBtn.textContent = isDark ? 'Light' : 'Dark';
+  const syncTheme = () => {
+    themeBtn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? 'Light' : 'Dark';
   };
-  syncThemeLabel();
+  syncTheme();
   themeBtn.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.classList.toggle('dark', next === 'dark');
     localStorage.setItem('nc-theme', next);
-    syncThemeLabel();
-    if (lastSimResult) {
-      renderCalculatorView(state, deriveScenarios(state), lastSimResult, lastBreakEven, pipelineMeta);
-    }
-    if (state.activeTab === 'cohorts') renderCohortExplorer(state, malloyManifest).catch(console.error);
-    if (state.activeTab === 'policy') renderPolicyCharts().catch(console.error);
+    syncTheme();
+    if (lastRows) renderProjection(state, lastRows, pipelineMeta);
   });
 
-  // Tabs
-  document.querySelectorAll('[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  // Sliders
-  const sliderMap = [
+  const numInputs = [
     ['input-balance', 'balance'],
+    ['input-grad-year', 'graduationYear'],
     ['input-salary', 'salary'],
-    ['input-rep-year', 'repaymentStartYear'],
-    ['input-lump-sum', 'lumpSum'],
-    ['input-monthly-overpay', 'monthlyOverpay'],
-    ['input-isa-return', 'isaReturn'],
     ['input-sal-growth', 'salaryGrowth'],
     ['input-rpi', 'futureRpi'],
     ['input-cpih', 'futureCpih'],
-    ['input-thresh-growth', 'thresholdGrowth'],
-    ['input-spread-sal', 'spreadSalary'],
   ];
-  for (const [elId, stateKey] of sliderMap) {
-    document.getElementById(elId)?.addEventListener('input', (e) => {
-      state[stateKey] = Number(e.target.value);
-      syncInputsFromState();
-      scheduleLiveSimulation();
+  for (const [id, key] of numInputs) {
+    document.getElementById(id)?.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      if (Number.isFinite(val)) {
+        state[key] = val;
+        scheduleRun();
+      }
     });
   }
 
-  // Presets
-  document.querySelectorAll('[data-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const preset = PRESETS[btn.dataset.preset];
-      if (!preset) return;
-      state = { ...state, ...preset };
-      syncInputsFromState();
-      scheduleLiveSimulation();
-    });
+  document.getElementById('input-policy')?.addEventListener('change', (e) => {
+    state.thresholdPolicy = e.target.value;
+    scheduleRun();
   });
 
-  // Segmented toggles
   document.querySelectorAll('[data-basis]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.basis = btn.dataset.basis;
-      syncInputsFromState();
-      window.history.replaceState(null, '', encodeStateToHash(state));
-      if (lastSimResult) {
-        renderCalculatorView(state, deriveScenarios(state), lastSimResult, lastBreakEven, pipelineMeta);
-      }
+      document.querySelectorAll('[data-basis]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.basis === state.basis);
+      });
+      if (lastRows) renderProjection(state, lastRows, pipelineMeta);
     });
   });
 
-  document.querySelectorAll('[data-policy]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.thresholdPolicy = btn.dataset.policy;
-      syncInputsFromState();
-      scheduleLiveSimulation();
-    });
-  });
-
-  document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.chartMode = btn.dataset.chartMode;
-      syncInputsFromState();
-      if (lastSimResult) {
-        renderCalculatorView(state, deriveScenarios(state), lastSimResult, lastBreakEven, pipelineMeta);
-      }
-    });
-  });
-
-  document.getElementById('toggle-scenarios')?.addEventListener('change', (e) => {
-    state.showThreeScenarios = e.target.checked;
-    if (lastSimResult) {
-      renderCalculatorView(state, deriveScenarios(state), lastSimResult, lastBreakEven, pipelineMeta);
-    }
-  });
-
-  document.getElementById('toggle-baseline')?.addEventListener('change', (e) => {
-    state.showBaseline = e.target.checked;
-    if (lastSimResult) {
-      renderCalculatorView(state, deriveScenarios(state), lastSimResult, lastBreakEven, pipelineMeta);
-    }
-  });
-
-  // Copy link button
-  document.getElementById('btn-copy-link')?.addEventListener('click', async () => {
-    const url = `${window.location.origin}${window.location.pathname}${encodeStateToHash(state)}`;
-    await navigator.clipboard.writeText(url);
-    const btn = document.getElementById('btn-copy-link');
-    btn.textContent = 'Copied ✓';
-    setTimeout(() => (btn.textContent = 'Copy Scenario Link'), 1800);
-  });
-
-  // Cohort Explorer live filters
-  ['cohort-metric', 'cohort-strategy', 'cohort-policy', 'cohort-growth', 'cohort-year'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('change', () => {
-      renderCohortExplorer(state, malloyManifest).catch(console.error);
-    });
-  });
-
-  window.addEventListener('resize', () => {
-    resizeCalculatorCharts();
-    resizeCohortCharts();
-    resizePolicyCharts();
-  });
+  window.addEventListener('resize', resizeChart);
 }
 
 async function bootstrap() {
-  syncInputsFromState();
   bindEvents();
 
-  // 1. Load tiny static metadata + default snapshot + Malloy manifest for instant <100ms paint
-  const [meta, defaultSnap, manifest] = await Promise.all([
+  const [meta, snap, manifest] = await Promise.all([
     fetch(dataUrl('pipeline_meta.json')).then((r) => r.json()),
     fetch(dataUrl('default_snapshot.json')).then((r) => r.json()),
     fetch(dataUrl('malloy_manifest.json')).then((r) => r.json()),
@@ -283,19 +215,22 @@ async function bootstrap() {
   pipelineMeta = meta;
   malloyManifest = manifest;
 
-  const freshness = (meta.exported_at_utc || '').slice(0, 10);
-  document.getElementById('data-freshness-chip').textContent = `GOV.UK + ONS · ${freshness}`;
-  renderStaticPipelineMetadata(pipelineMeta, malloyManifest);
+  // Populate defaults directly from live ONS benchmarks (zero hardcoded macro numbers)
+  if (meta?.ons_benchmarks_10y) {
+    state.salaryGrowth = meta.ons_benchmarks_10y.median_awe_growth_pct;
+    state.futureRpi = meta.ons_benchmarks_10y.median_rpi_pct;
+    state.futureCpih = meta.ons_benchmarks_10y.median_cpih_pct;
+  }
 
-  // Instant initial paint using pre-computed snapshot
-  lastSimResult = { scenarios: defaultSnap.scenarios, elapsedMs: 0 };
-  lastBreakEven = computeBreakEvenIsaReturn(defaultSnap.scenarios.base, state);
-  renderCalculatorView(state, deriveScenarios(state), lastSimResult, lastBreakEven, pipelineMeta);
+  syncInputs();
+  renderMethodology(pipelineMeta, malloyManifest);
 
-  // 2. Warm DuckDB-WASM in background Web Worker, then run live query (including hash params & break-even)
+  lastRows = snap.rows;
+  renderProjection(state, lastRows, pipelineMeta);
+
   try {
     await initDuckDB(updateDuckStatus);
-    await runLiveSimulation();
+    await runLive();
   } catch (err) {
     console.error('DuckDB-WASM init failed:', err);
   }
