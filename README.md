@@ -2,6 +2,8 @@
 
 An interactive, \$0/mo public data app built across the four layers of the modern analytics stack (**Ingestion → dbt/DuckDB → Malloy → Browser Data App**) to help UK Plan 2 borrowers see whether they face a **graduate tax**, a **payment trap**, or an **early payoff**, and whether voluntary overpayments are worth the risk.
 
+- **Live Calculator:** [nick-chapman.co.uk/projects/student-loan/](https://nick-chapman.co.uk/projects/student-loan/)
+- **Interactive Codebase Map (Floorplan):** [nick-chapman.co.uk/projects/student-loan/architecture.html](https://nick-chapman.co.uk/projects/student-loan/architecture.html)
 - **Plain-English Architecture & Diagrams:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Product Thesis:** [docs/PRODUCT_THESIS.md](docs/PRODUCT_THESIS.md)
 - **UK Plan 2 Rules & Findings:** [docs/KEY_FINDINGS_AND_RULES.md](docs/KEY_FINDINGS_AND_RULES.md)
