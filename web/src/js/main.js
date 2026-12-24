@@ -12,6 +12,7 @@ import {
   runThreeBracketProjection,
 } from './engine/duckdb-client.js';
 import { DEFAULT_STATE } from './state.js';
+import { initSiteAnalytics } from './ui/analytics.js';
 import { bindThemeToggle, renderFooterSources, showEngineError } from './ui/chrome.js';
 import { bindCalculatorControls, syncInputs, updateInputHints } from './ui/controls.js';
 import { renderThreeBrackets, resizeChart } from './views/calculator.js';
@@ -56,6 +57,7 @@ async function runLive() {
 }
 
 async function bootstrap() {
+  initSiteAnalytics();
   bindThemeToggle(rerender);
   bindCalculatorControls({
     state,
