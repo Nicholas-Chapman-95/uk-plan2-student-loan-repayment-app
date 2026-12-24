@@ -1,0 +1,54 @@
+name: Scheduled GOV.UK & ONS Data Refresh
+
+on:
+  schedule:
+    # Run on the 20th of Jan, Apr, Jul, Sep, Oct (after ONS inflation & Apr/Sep SLC updates)
+    - cron: "0 7 20 1,4,7,9,10 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          uv sync
+          cd semantic && npm ci --no-audit --no-fund
+
+      - name: Fetch live GOV.UK & ONS data and rebuild all data layers
+        run: |
+          uv run python -m ingestion.run_ingestion
+          uv run pytest -v
+          mkdir -p data/warehouse
+          cd dbt && uv run dbt build --profiles-dir .
+          cd .. && uv run python dbt/scripts/export_artifacts.py
+          cd semantic && npm run build
+
+      - name: Open PR if upstream GOV.UK or ONS data changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(data): refresh GOV.UK Plan 2 & ONS macro datasets"
+          branch: chore/data-refresh
+          title: "Automated GOV.UK & ONS Plan 2 Data Refresh"
+          body: |
+            Automated refresh triggered by `refresh-data.yml`.
+            - Re-ingested official GOV.UK Content API & ONS MM23 JSON series
+            - Passed Layer 1 parser regression tests
+            - Passed all dbt SCD Type 2 & GOV.UK worked-example reconciliation tests
+            - Re-validated Malloy semantic layer & exported updated Parquet artifacts

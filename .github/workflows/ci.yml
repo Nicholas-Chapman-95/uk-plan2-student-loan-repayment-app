@@ -1,0 +1,45 @@
+name: CI — Ingestion, dbt, Malloy & Web Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen || uv sync
+
+      - name: Lint & test Layer 1 parsers (offline snapshots)
+        run: |
+          uv run ruff check ingestion/
+          uv run python -m ingestion.run_ingestion --offline
+          uv run pytest -v
+
+      - name: Build & test Layer 2 (dbt Core + DuckDB + GOV.UK reconciliation)
+        run: |
+          mkdir -p data/warehouse
+          cd dbt && uv run dbt build --profiles-dir .
+          cd .. && uv run python dbt/scripts/export_artifacts.py
+
+      - name: Validate Layer 3 (Malloy Semantic Layer)
+        run: |
+          cd semantic && npm ci --no-audit --no-fund && npm run build
+
+      - name: Build Layer 4 (Basecoat UI + DuckDB-WASM Web App)
+        run: |
+          cd web && npm ci --no-audit --no-fund && npm run build

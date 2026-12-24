@@ -1,0 +1,89 @@
+// UK Plan 2 Student Loan — Simulated Borrower Cohorts Semantic Model
+// Built directly over the dbt DuckDB mart: fct_plan2_cohort_simulations.parquet
+// Powers the Cohort Explorer ('Middle-Earner Trap' heatmap) & Malloy overview post.
+
+source: plan2_cohorts is duckdb.table('../web/public/data/fct_plan2_cohort_simulations.parquet') extend {
+  dimension:
+    salary_band is
+      pick '£25k–£35k (Lower)' when starting_salary_gbp <= 35000
+      pick '£40k–£55k (Middle-Earner Trap)' when starting_salary_gbp <= 55000
+      pick '£60k–£80k (Upper-Middle)' when starting_salary_gbp <= 80000
+      else '£95k+ (High Earner)'
+
+    balance_band is
+      pick '£15k–£35k (Lower Debt)' when starting_balance_gbp <= 35000
+      pick '£45k–£65k (Typical Plan 2)' when starting_balance_gbp <= 65000
+      else '£75k–£85k (High Debt)'
+
+    outcome_label is
+      pick 'Clears Balance' when clears_before_write_off
+      else '30-Year Write-Off'
+
+  measure:
+    cohort_count is count()
+    clear_rate is count() { where: clears_before_write_off } / count()
+    write_off_rate is count() { where: not clears_before_write_off } / count()
+    avg_real_repaid_gbp is total_repaid_real_gbp.avg()
+    avg_real_interest_gbp is total_interest_real_gbp.avg()
+    avg_written_off_real_gbp is written_off_real_gbp.avg()
+    avg_years_to_clear is years_to_clear.avg()
+    avg_real_repayment_multiple is real_repayment_multiple.avg()
+    overpay_cohorts is count() { where: overpay_beats_isa != null }
+    overpay_win_rate is count() { where: overpay_beats_isa = true } / nullif(count() { where: overpay_beats_isa != null }, 0)
+    avg_net_wealth_delta_real_gbp is net_wealth_delta_real_gbp.avg()
+
+  view: middle_earner_trap_heatmap is {
+    where: threshold_policy = 'frozen_to_2030' and overpay_strategy = 'lump_10k' and salary_growth_pct = 4.5 and repayment_start_year = 2021
+    group_by:
+      starting_salary_gbp
+      starting_balance_gbp
+    aggregate:
+      clear_rate
+      avg_real_repaid_gbp
+      avg_years_to_clear
+      avg_net_wealth_delta_real_gbp
+      overpay_win_rate
+    order_by: starting_salary_gbp asc, starting_balance_gbp asc
+  }
+
+  view: overpay_verdict_by_salary_band is {
+    where: threshold_policy = 'frozen_to_2030' and overpay_strategy != 'paye_only'
+    group_by:
+      salary_band
+      overpay_strategy
+    aggregate:
+      cohort_count
+      clear_rate
+      overpay_win_rate
+      avg_net_wealth_delta_real_gbp
+      avg_real_repaid_gbp
+    order_by: salary_band asc, overpay_strategy asc
+  }
+
+  view: threshold_freeze_impact is {
+    where: overpay_strategy = 'paye_only' and repayment_start_year = 2021 and salary_growth_pct = 4.5
+    group_by:
+      salary_band
+      threshold_policy
+    aggregate:
+      clear_rate
+      avg_real_repaid_gbp
+      avg_real_interest_gbp
+      avg_written_off_real_gbp
+    order_by: salary_band asc, threshold_policy asc
+  }
+
+  view: salary_band_summary is {
+    where: overpay_strategy = 'paye_only' and threshold_policy = 'frozen_to_2030'
+    group_by: salary_band
+    aggregate:
+      cohort_count
+      clear_rate
+      write_off_rate
+      avg_real_repaid_gbp
+      avg_real_interest_gbp
+      avg_years_to_clear
+      avg_real_repayment_multiple
+    order_by: avg_real_repaid_gbp desc
+  }
+}

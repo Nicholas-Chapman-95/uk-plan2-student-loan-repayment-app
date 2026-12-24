@@ -1,0 +1,13 @@
+{
+  "name": "uk-plan2-semantic-layer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_semantic.mjs"
+  },
+  "dependencies": {
+    "@malloydata/db-duckdb": "^0.0.258",
+    "@malloydata/malloy": "^0.0.258"
+  }
+}

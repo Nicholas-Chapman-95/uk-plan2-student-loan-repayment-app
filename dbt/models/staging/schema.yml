@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_govuk_plan2_thresholds
+    description: "Cleaned historical and active Plan 2 repayment thresholds (lower + cited historical/live upper thresholds)."
+    columns:
+      - name: valid_from
+        tests: [not_null, unique]
+      - name: valid_to
+        tests: [not_null]
+      - name: lower_threshold_gbp
+        tests: [not_null]
+      - name: upper_threshold_gbp
+        tests: [not_null]
+
+  - name: stg_govuk_plan2_interest_rates
+    description: "Cleaned historical and active Plan 2 interest rate intervals (2012–present), enriched with ONS March RPI."
+    columns:
+      - name: valid_from
+        tests: [not_null, unique]
+      - name: valid_to
+        tests: [not_null]
+      - name: march_rpi_pct
+        tests: [not_null]
+      - name: min_rate_pct
+        tests: [not_null]
+      - name: max_rate_pct
+        tests: [not_null]
+
+  - name: stg_ons_macro_monthly
+    description: "Monthly ONS MM23 inflation time series (RPI CZBH/CHAW and CPIH L55O/L522) from 1989–present."
+    columns:
+      - name: period_date
+        tests: [not_null, unique]
+      - name: rpi_yoy_pct
+        tests: [not_null]
+      - name: cpih_yoy_pct
+        tests: [not_null]
+
+  - name: stg_govuk_plan2_worked_examples
+    description: "Live-scraped GOV.UK Plan 2 income-to-interest worked examples used in dbt reconciliation tests."
+    columns:
+      - name: annual_income_gbp
+        tests: [not_null, unique]
+      - name: applied_interest_rate_pct
+        tests: [not_null]

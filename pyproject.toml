@@ -1,0 +1,28 @@
+[project]
+name = "uk-plan2-student-loan-repayment-app"
+version = "0.1.0"
+description = "End-to-end UK Plan 2 Student Loan data product: GOV.UK & ONS ingestion, dbt Core + DuckDB, Malloy semantic layer, and DuckDB-WASM interactive web app."
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4>=4.12.3",
+    "certifi>=2024.8.30",
+    "dbt-core>=1.9.0,<1.10.0",
+    "dbt-duckdb>=1.9.0,<1.10.0",
+    "duckdb>=1.2.0,<1.6.0",
+    "httpx>=0.28.0",
+    "pyarrow>=18.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["ingestion/tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

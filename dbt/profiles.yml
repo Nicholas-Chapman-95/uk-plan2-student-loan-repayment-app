@@ -1,0 +1,7 @@
+uk_plan2_student_loan:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../data/warehouse/plan2.duckdb"
+      threads: 4

@@ -1,0 +1,26 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# dbt & DuckDB build artifacts
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
+dbt/.user.yml
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+# Node & Web build artifacts
+web/node_modules/
+web/dist/
+web/.cloudflare/
+semantic/node_modules/
+.cf/
+
+# OS & Editor
+.DS_Store
+.env
+.env.*

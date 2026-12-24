@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Plan 2 Student Loan Repayment Lab — Nicholas Chapman</title>
+  <meta
+    name="description"
+    content="Interactive UK Plan 2 Student Loan repayment, threshold freeze, and overpay-vs-ISA data app powered by official GOV.UK & ONS pipelines, dbt Core, Malloy, and DuckDB-WASM."
+  />
+  <link rel="canonical" href="https://nick-chapman.co.uk/projects/student-loan/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    (function () {
+      const saved = localStorage.getItem("nc-theme") || "light";
+      document.documentElement.setAttribute("data-theme", saved);
+      document.documentElement.classList.toggle("dark", saved === "dark");
+    })();
+  </script>
+</head>
+<body>
+  <!-- Personal Site Header (same origin as nick-chapman.co.uk) -->
+  <header class="site-header">
+    <div class="shell-container header-inner">
+      <a class="brand" href="/">Nicholas Chapman</a>
+      <div class="nav-wrap">
+        <nav class="site-nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/experience">Experience</a>
+          <a href="/projects" aria-current="page">Projects</a>
+          <a href="/writing">Writing</a>
+        </nav>
+        <button id="theme-toggle" class="theme-btn" type="button">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell-container py-8">
+    <!-- Hero / Context Banner -->
+    <section class="mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+        <span class="kicker">04 · UK PLAN 2 REPAYMENT LAB</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="duckdb-status-chip" class="mono-chip" title="In-browser analytical SQL engine">
+            <span id="duckdb-status-dot" class="status-dot"></span>
+            <span id="duckdb-status-text">DuckDB-WASM · Warming</span>
+          </span>
+          <span id="data-freshness-chip" class="mono-chip">GOV.UK + ONS · Synced</span>
+          <a
+            href="https://github.com/Nicholas-Chapman-95/uk-plan2-student-loan-repayment-app"
+            target="_blank"
+            rel="noreferrer"
+            class="mono-chip hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)] no-underline"
+          >
+            GitHub Repo ↗
+          </a>
+        </div>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+        Should You Overpay Your Plan 2 Student Loan — or Invest Instead?
+      </h1>
+      <p class="text-sm sm:text-base text-[var(--text-muted)] max-w-3xl leading-relaxed">
+        An end-to-end UK Plan 2 analytics app backed by live GOV.UK &amp; ONS ingestion,
+        <span class="font-mono-tech text-xs text-[var(--text-primary)]">dbt Core</span>,
+        <span class="font-mono-tech text-xs text-[var(--text-primary)]">Malloy</span>, and
+        <span class="font-mono-tech text-xs text-[var(--text-primary)]">DuckDB-WASM</span> running directly in your browser.
+        Models monthly compounding, 6 April threshold freezes, sliding-scale interest with PMR caps, CPIH real-terms deflation, and the 30-year write-off cliff.
+      </p>
+    </section>
+
+    <!-- Primary 3-Tab Navigation -->
+    <div class="app-tabs" role="tablist" aria-label="Application Views">
+      <button class="app-tab active" role="tab" aria-selected="true" data-tab="calculator">
+        01 · Calculator &amp; Overpay vs. ISA
+      </button>
+      <button class="app-tab" role="tab" aria-selected="false" data-tab="cohorts">
+        02 · Cohort Explorer (Malloy)
+      </button>
+      <button class="app-tab" role="tab" aria-selected="false" data-tab="policy">
+        03 · Policy History &amp; Data Stack
+      </button>
+    </div>
+
+    <!-- =====================================================================
+         TAB 1: CALCULATOR & OVERPAY VS INVEST
+         ===================================================================== -->
+    <section id="panel-calculator" role="tabpanel">
+      <!-- Quick Presets Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono-tech text-xs text-[var(--text-muted)] uppercase">Presets:</span>
+          <button type="button" class="btn-sm-outline font-mono-tech text-xs" data-preset="recent_grad">
+            Recent Grad (£48k / £32k)
+          </button>
+          <button type="button" class="btn-sm-outline font-mono-tech text-xs" data-preset="mid_career">
+            Mid-Career (£40k / £55k)
+          </button>
+          <button type="button" class="btn-sm-outline font-mono-tech text-xs" data-preset="high_earner">
+            High Earner (£35k / £85k)
+          </button>
+          <button type="button" class="btn-sm-outline font-mono-tech text-xs" data-preset="trap_zone">
+            Trap Zone (£65k / £48k)
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-copy-link" type="button" class="btn-sm-ghost font-mono-tech text-xs">
+            Copy Scenario Link
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: INPUTS -->
+        <aside class="lg:col-span-4 editorial-card p-5 space-y-5">
+          <div>
+            <div class="kicker mb-1">Your Plan 2 Position</div>
+            <p class="text-xs text-[var(--text-muted)]">
+              Adjust sliders to re-run the shared DuckDB SQL monthly simulation live.
+            </p>
+          </div>
+
+          <!-- Balance -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <label for="input-balance" class="font-medium">Current Loan Balance</label>
+              <span id="val-balance" class="font-mono-tech font-semibold text-[var(--accent-brand)]">£40,000</span>
+            </div>
+            <input id="input-balance" type="range" class="plan2-range" min="5000" max="110000" step="1000" value="40000" />
+            <div class="flex justify-between font-mono-tech text-[11px] text-[var(--text-muted)]">
+              <span>£5k</span><span>£55k</span><span>£110k</span>
+            </div>
+          </div>
+
+          <!-- Salary -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <label for="input-salary" class="font-medium">Current Gross Salary</label>
+              <span id="val-salary" class="font-mono-tech font-semibold text-[var(--accent-brand)]">£55,000</span>
+            </div>
+            <input id="input-salary" type="range" class="plan2-range" min="20000" max="150000" step="1000" value="55000" />
+            <div class="flex justify-between font-mono-tech text-[11px] text-[var(--text-muted)]">
+              <span>£20k</span><span>£75k</span><span>£150k</span>
+            </div>
+          </div>
+
+          <!-- First Repayment Year -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <label for="input-rep-year" class="font-medium">First Repayment April</label>
+              <span id="val-rep-year" class="font-mono-tech font-semibold">Apr 2021</span>
+            </div>
+            <input id="input-rep-year" type="range" class="plan2-range" min="2016" max="2027" step="1" value="2021" />
+            <div class="flex justify-between font-mono-tech text-[11px] text-[var(--text-muted)]">
+              <span>2016</span>
+              <span id="val-writeoff-date" class="text-[var(--text-primary)]">Write-off: Apr 2051</span>
+              <span>2027</span>
+            </div>
+          </div>
+
+          <hr class="border-[var(--border-hairline)]" />
+
+          <!-- Voluntary Overpayments & ISA Counterfactual -->
+          <div class="space-y-4">
+            <div class="kicker">Overpay vs. Invest Counterfactual</div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <label for="input-lump-sum" class="font-medium">Lump Sum Today</label>
+                <span id="val-lump-sum" class="font-mono-tech font-semibold">£5,000</span>
+              </div>
+              <input id="input-lump-sum" type="range" class="plan2-range" min="0" max="50000" step="500" value="5000" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <label for="input-monthly-overpay" class="font-medium">Monthly Extra Payment</label>
+                <span id="val-monthly-overpay" class="font-mono-tech font-semibold">£150/mo</span>
+              </div>
+              <input id="input-monthly-overpay" type="range" class="plan2-range" min="0" max="1000" step="25" value="150" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <label for="input-isa-return" class="font-medium">Alternative ISA Return (Nominal)</label>
+                <span id="val-isa-return" class="font-mono-tech font-semibold">6.5%</span>
+              </div>
+              <input id="input-isa-return" type="range" class="plan2-range" min="2.0" max="11.0" step="0.5" value="6.5" />
+            </div>
+          </div>
+
+          <hr class="border-[var(--border-hairline)]" />
+
+          <!-- Collapsible Macro & Scenario Spreads -->
+          <details class="group">
+            <summary class="cursor-pointer list-none flex items-center justify-between text-sm font-semibold select-none">
+              <span>Macro &amp; Scenario Assumptions</span>
+              <span class="font-mono-tech text-xs text-[var(--accent-brand)] group-open:hidden">Edit +</span>
+              <span class="font-mono-tech text-xs text-[var(--text-muted)] hidden group-open:inline">Hide −</span>
+            </summary>
+            <div class="mt-4 space-y-3.5 text-xs">
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <label for="input-sal-growth">Base Annual Salary Growth</label>
+                  <span id="val-sal-growth" class="font-mono-tech font-semibold">4.5%</span>
+                </div>
+                <input id="input-sal-growth" type="range" class="plan2-range" min="0" max="10" step="0.5" value="4.5" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <label for="input-rpi">Future RPI (sets Plan 2 interest)</label>
+                  <span id="val-rpi" class="font-mono-tech font-semibold">3.5%</span>
+                </div>
+                <input id="input-rpi" type="range" class="plan2-range" min="1.0" max="8.0" step="0.25" value="3.5" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <label for="input-cpih">Future CPIH (today's money deflator)</label>
+                  <span id="val-cpih" class="font-mono-tech font-semibold">2.5%</span>
+                </div>
+                <input id="input-cpih" type="range" class="plan2-range" min="0.5" max="7.0" step="0.25" value="2.5" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <label for="input-thresh-growth">Post-Freeze Threshold Growth</label>
+                  <span id="val-thresh-growth" class="font-mono-tech font-semibold">3.5%</span>
+                </div>
+                <input id="input-thresh-growth" type="range" class="plan2-range" min="0" max="7.0" step="0.5" value="3.5" />
+              </div>
+
+              <div class="p-3 rounded-md bg-[var(--bg-terminal)] border border-[var(--border-hairline)] space-y-2">
+                <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">3-Scenario Spread</div>
+                <div class="space-y-1">
+                  <div class="flex justify-between">
+                    <label for="input-spread-sal">Downside / Upside Pay Spread</label>
+                    <span id="val-spread-sal" class="font-mono-tech font-semibold">±2.0%</span>
+                  </div>
+                  <input id="input-spread-sal" type="range" class="plan2-range" min="0.5" max="4.0" step="0.5" value="2.0" />
+                </div>
+                <p class="text-[11px] text-[var(--text-muted)] leading-snug">
+                  <strong>Downside:</strong> Pay −spread, RPI +1.5%, Permanent Freeze.<br />
+                  <strong>Upside:</strong> Pay +spread, RPI −1.0%, Indexed from 2027.
+                </p>
+              </div>
+            </div>
+          </details>
+        </aside>
+
+        <!-- RIGHT COLUMN: DECISION WORKSPACE -->
+        <div class="lg:col-span-8 space-y-5">
+          <!-- Global Toggles Bar -->
+          <div class="editorial-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="segmented" role="group" aria-label="Currency Basis">
+                <button type="button" class="active" data-basis="real">Today's Money (CPIH)</button>
+                <button type="button" data-basis="nominal">Nominal (£)</button>
+              </div>
+
+              <div class="segmented" role="group" aria-label="Threshold Policy">
+                <button type="button" class="active" data-policy="frozen_to_2030">Frozen → 2030</button>
+                <button type="button" data-policy="permanent_freeze">Permanent Freeze</button>
+                <button type="button" data-policy="indexed_2027">Indexed 2027</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs font-mono-tech">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggle-scenarios" type="checkbox" class="input" checked />
+                <span>3 Scenarios</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggle-baseline" type="checkbox" class="input" checked />
+                <span>Show PAYE-Only</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Dynamic Plain-English Verdict Banner -->
+          <div id="verdict-banner" class="editorial-card p-4 border-l-4 border-l-[var(--accent-brand)]">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <span class="kicker">Decision Verdict</span>
+              <span id="query-time-badge" class="mono-chip">Snapshot · 0ms</span>
+            </div>
+            <p id="verdict-headline" class="text-sm sm:text-base font-semibold mb-1"></p>
+            <p id="verdict-subcopy" class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed"></p>
+          </div>
+
+          <!-- 3-Scenario Decision Table (Upgraded from Nicholas's Sheet) -->
+          <div class="editorial-card overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Scenario Comparison (Downside · Your Base · Upside)</h2>
+                <p id="table-basis-note" class="text-xs text-[var(--text-muted)]">
+                  Values shown in CPIH inflation-adjusted today's pounds.
+                </p>
+              </div>
+              <span id="active-rate-chip" class="mono-chip">Active Rate: 6.00% (PMR Capped)</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="scenario-table" id="scenario-table">
+                <thead>
+                  <tr>
+                    <th class="w-2/5">Decision Metric</th>
+                    <th class="num scenario-extra-col">
+                      <div>Downside</div>
+                      <div id="chip-downside" class="text-[10px] font-normal text-[var(--text-muted)] mt-0.5"></div>
+                    </th>
+                    <th class="num col-base">
+                      <div class="text-[var(--accent-brand)]">Your Base Case</div>
+                      <div id="chip-base" class="text-[10px] font-normal text-[var(--text-muted)] mt-0.5"></div>
+                    </th>
+                    <th class="num scenario-extra-col">
+                      <div>Upside</div>
+                      <div id="chip-upside" class="text-[10px] font-normal text-[var(--text-muted)] mt-0.5"></div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="scenario-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Trajectory Chart -->
+          <div class="editorial-card p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <h2 class="text-sm font-semibold">Loan Trajectory Over Time</h2>
+                <p class="text-xs text-[var(--text-muted)]">Monthly balance &amp; cumulative repayments up to 30-year write-off</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Chart Metric">
+                <button type="button" class="active" data-chart-mode="balance">Remaining Balance</button>
+                <button type="button" data-chart-mode="repaid">Cumulative Repaid</button>
+              </div>
+            </div>
+            <div id="chart-trajectory" style="height: 320px; width: 100%;"></div>
+          </div>
+
+          <!-- Overpay vs. Invest Deep-Dive Card -->
+          <div class="editorial-card p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div>
+                <div class="kicker mb-1">Overpay vs. Stocks &amp; Shares ISA</div>
+                <h2 class="text-base font-semibold">Apples-to-Apples Net Wealth Comparison (Base Case)</h2>
+                <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                  Both strategies commit the exact same monthly cash flow. Once overpaying clears your loan early, the freed 9% PAYE deduction is invested in the ISA until the common write-off horizon.
+                </p>
+              </div>
+              <span id="overpay-verdict-badge" class="outcome-badge"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              <div class="p-3.5 rounded-lg bg-[var(--bg-chip)] border border-[var(--border-hairline)]">
+                <div class="font-mono-tech text-[11px] text-[var(--text-muted)] uppercase">Strategy A · Overpay + Invest Freed PAYE</div>
+                <div id="kpi-isa-overpay" class="font-mono-tech text-xl font-bold mt-1">£0</div>
+                <div id="kpi-isa-overpay-sub" class="text-[11px] text-[var(--text-muted)] mt-0.5">Final ISA wealth</div>
+              </div>
+              <div class="p-3.5 rounded-lg bg-[var(--bg-chip)] border border-[var(--border-hairline)]">
+                <div class="font-mono-tech text-[11px] text-[var(--text-muted)] uppercase">Strategy B · PAYE Only + Invest Extra</div>
+                <div id="kpi-isa-invest" class="font-mono-tech text-xl font-bold mt-1">£0</div>
+                <div id="kpi-isa-invest-sub" class="text-[11px] text-[var(--text-muted)] mt-0.5">Final ISA wealth</div>
+              </div>
+              <div class="p-3.5 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-brand)]">
+                <div class="font-mono-tech text-[11px] text-[var(--accent-brand)] uppercase">Net Wealth Delta (Overpay − Invest)</div>
+                <div id="kpi-wealth-delta" class="font-mono-tech text-xl font-bold mt-1">£0</div>
+                <div id="kpi-breakeven" class="text-[11px] text-[var(--text-muted)] mt-0.5">Break-even ISA return: —</div>
+              </div>
+            </div>
+
+            <div id="chart-overpay-vs-isa" style="height: 240px; width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: COHORT EXPLORER (MALLOY + DUCKDB-WASM)
+         ===================================================================== -->
+    <section id="panel-cohorts" role="tabpanel" class="hidden space-y-6">
+      <div class="editorial-card p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+          <div>
+            <div class="kicker mb-1">Layer 3 · Malloy Semantic Layer + DuckDB-WASM</div>
+            <h2 class="text-lg font-semibold">The Plan 2 "Middle-Earner Trap" Map</h2>
+            <p class="text-xs sm:text-sm text-[var(--text-muted)] max-w-3xl mt-1">
+              Querying <span class="font-mono-tech text-xs text-[var(--text-primary)]">7,776</span> dbt-simulated Plan 2 borrower journeys directly in your browser.
+              Your current calculator position (<span id="cohort-user-pos" class="font-mono-tech text-[var(--accent-brand)] font-semibold">£55k salary / £40k balance</span>) is plotted as a crosshair.
+            </p>
+          </div>
+          <span id="cohort-query-ms" class="mono-chip">DuckDB-WASM · —</span>
+        </div>
+
+        <!-- Live Cohort Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+          <div>
+            <label for="cohort-metric" class="block font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1">Heatmap Metric</label>
+            <select id="cohort-metric" class="select w-full text-xs">
+              <option value="net_wealth_delta_real_gbp">Overpay vs. ISA Net Gain (£ Real)</option>
+              <option value="total_repaid_real_gbp">Total Lifetime Repaid (£ Real)</option>
+              <option value="clears_pct">Clears Before Write-Off (1=Yes, 0=No)</option>
+              <option value="years_to_resolution">Years to Clear / Write-Off</option>
+            </select>
+          </div>
+          <div>
+            <label for="cohort-strategy" class="block font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1">Strategy</label>
+            <select id="cohort-strategy" class="select w-full text-xs">
+              <option value="lump_10k">£10k Lump Sum vs. 6.5% ISA</option>
+              <option value="monthly_250">£250/mo Extra vs. 6.5% ISA</option>
+              <option value="paye_only">PAYE Only (Baseline)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cohort-policy" class="block font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1">Threshold Policy</label>
+            <select id="cohort-policy" class="select w-full text-xs">
+              <option value="frozen_to_2030">Frozen → Apr 2030</option>
+              <option value="permanent_freeze">Permanent Freeze</option>
+              <option value="indexed_2027">Indexed from 2027</option>
+            </select>
+          </div>
+          <div>
+            <label for="cohort-growth" class="block font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1">Salary Growth</label>
+            <select id="cohort-growth" class="select w-full text-xs">
+              <option value="2.5">2.5% / yr (Low)</option>
+              <option value="4.5" selected>4.5% / yr (Base)</option>
+              <option value="6.5">6.5% / yr (High)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cohort-year" class="block font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1">First Repayment Apr</label>
+            <select id="cohort-year" class="select w-full text-xs">
+              <option value="2018">2018 (21 yrs left)</option>
+              <option value="2021" selected>2021 (24 yrs left)</option>
+              <option value="2024">2024 (27 yrs left)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="chart-cohort-heatmap" style="height: 410px; width: 100%;"></div>
+      </div>
+
+      <!-- Malloy Governed Cohort Summaries -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="editorial-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
+            <div>
+              <div class="kicker">Malloy View · overpay_verdict_by_salary_band</div>
+              <h3 class="text-sm font-semibold mt-0.5">When Does Overpaying Beat a 6.5% ISA?</h3>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="scenario-table" id="malloy-overpay-table">
+              <thead>
+                <tr>
+                  <th>Salary Band</th>
+                  <th>Strategy</th>
+                  <th class="num">Overpay Win %</th>
+                  <th class="num">Avg Delta (£ Real)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="editorial-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
+            <div>
+              <div class="kicker">Malloy View · threshold_freeze_impact</div>
+              <h3 class="text-sm font-semibold mt-0.5">Fiscal Drag: Cost of Freezing Thresholds</h3>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="scenario-table" id="malloy-freeze-table">
+              <thead>
+                <tr>
+                  <th>Salary Band</th>
+                  <th>Policy</th>
+                  <th class="num">Clear Rate</th>
+                  <th class="num">Avg Repaid (£ Real)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: POLICY HISTORY & 4-LAYER DATA STACK
+         ===================================================================== -->
+    <section id="panel-policy" role="tabpanel" class="hidden space-y-6">
+      <!-- Historical Policy & Interest Rate Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="editorial-card p-4">
+          <div class="kicker mb-1">GOV.UK + ONS · 2012–2027</div>
+          <h2 class="text-sm font-semibold mb-1">Plan 2 Interest Rates vs. Uncapped RPI+3% &amp; PMR Caps</h2>
+          <p class="text-xs text-[var(--text-muted)] mb-3">
+            Shaded bands show Prevailing Market Rate (PMR) caps — including flat caps during 2022–24 inflation spikes and the 6% ceiling active through Aug 2027.
+          </p>
+          <div id="chart-policy-rates" style="height: 300px; width: 100%;"></div>
+        </div>
+
+        <div class="editorial-card p-4">
+          <div class="kicker mb-1">Fiscal Drag · Nominal vs. CPIH Real</div>
+          <h2 class="text-sm font-semibold mb-1">Repayment Thresholds &amp; Freeze Erosion</h2>
+          <p class="text-xs text-[var(--text-muted)] mb-3">
+            Compares nominal Plan 2 lower thresholds against their real purchasing power in late-2026 CPIH pounds.
+          </p>
+          <div id="chart-policy-thresholds" style="height: 300px; width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- GOV.UK Worked Example Reconciliation -->
+      <div class="editorial-card overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="kicker">Layer 2 · dbt Singular Reconciliation Test</div>
+            <h2 class="text-sm font-semibold mt-0.5">Live GOV.UK Worked Examples vs. Shared DuckDB SQL Macro</h2>
+          </div>
+          <span class="outcome-badge clears">52/52 dbt Tests Passing</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="scenario-table" id="worked-examples-table">
+            <thead>
+              <tr>
+                <th>GOV.UK Income Bracket</th>
+                <th class="num">Uncapped Formula</th>
+                <th class="num">GOV.UK Applied Rate</th>
+                <th class="num">DuckDB SQL Macro</th>
+                <th class="num">Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Malloy <-> Compiled DuckDB SQL Inspector -->
+      <div class="editorial-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="kicker">Layer 3 · Semantic Layer Inspector</div>
+            <h2 class="text-base font-semibold mt-0.5">Malloy Model ↔ Compiled DuckDB SQL (Run Live in Browser)</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="inspector-query-select" class="select text-xs"></select>
+            <button id="btn-run-malloy-sql" type="button" class="btn-sm font-mono-tech text-xs">
+              Run in DuckDB-WASM ▶
+            </button>
+          </div>
+        </div>
+        <p id="inspector-query-desc" class="text-xs text-[var(--text-muted)]"></p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1.5">Malloy Semantic Definition (.malloy)</div>
+            <pre id="code-malloy" class="code-pane"></pre>
+          </div>
+          <div>
+            <div class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)] mb-1.5">Compiled DuckDB SQL (Executed in Browser)</div>
+            <pre id="code-sql" class="code-pane"></pre>
+          </div>
+        </div>
+
+        <div id="inspector-result-wrap" class="hidden">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">Live DuckDB-WASM Query Output</span>
+            <span id="inspector-result-meta" class="mono-chip"></span>
+          </div>
+          <div class="overflow-x-auto border border-[var(--border-hairline)] rounded-md">
+            <table class="scenario-table" id="inspector-result-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sources & Freshness Table -->
+      <div class="editorial-card overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--border-hairline)]">
+          <div class="kicker">Layer 1 · Automated Ingestion Lineage</div>
+          <h2 class="text-sm font-semibold mt-0.5">Official GOV.UK &amp; ONS Public Data Sources</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="scenario-table" id="sources-table">
+            <thead>
+              <tr>
+                <th>Publisher</th>
+                <th>Dataset</th>
+                <th>Upstream Updated</th>
+                <th class="num">Snapshot SHA</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Personal Site Footer -->
+  <footer class="site-footer">
+    <div class="shell-container footer-inner">
+      <span>&copy; 2026 Nicholas Chapman · Educational model using official GOV.UK &amp; ONS public data (not financial advice).</span>
+      <div class="footer-links">
+        <a class="footer-link" href="/projects">← All Projects</a>
+        <a class="footer-link" href="https://github.com/Nicholas-Chapman-95/uk-plan2-student-loan-repayment-app" target="_blank" rel="noreferrer">GitHub</a>
+        <a class="footer-link" href="/writing">Writing</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/js/main.js"></script>
+
+  <!-- Same-origin verified human analytics beacon (active on nick-chapman.co.uk only) -->
+  <script>
+    (function () {
+      if (navigator.webdriver) return;
+      var host = location.hostname;
+      if (host === "localhost" || host === "127.0.0.1") return;
+      var loadTime = Date.now();
+      var sid = null;
+      try {
+        sid = sessionStorage.getItem("nc-sid");
+        if (!sid) {
+          sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+          sessionStorage.setItem("nc-sid", sid);
+        }
+      } catch (_) {}
+      var device = window.innerWidth < 640 ? "mobile" : window.innerWidth < 1024 ? "tablet" : "desktop";
+      var visitSent = false;
+      function send(eventType, extra) {
+        var payload = Object.assign({ event_type: eventType, path: location.pathname, session_id: sid, device_type: device }, extra || {});
+        var json = JSON.stringify(payload);
+        try {
+          if (navigator.sendBeacon && navigator.sendBeacon("/api/e", new Blob([json], { type: "application/json" }))) return;
+        } catch (_) {}
+        fetch("/api/e", { method: "POST", headers: { "Content-Type": "application/json" }, body: json, keepalive: true }).catch(function () {});
+      }
+      function markHuman(kind) {
+        if (visitSent || document.visibilityState !== "visible") return;
+        visitSent = true;
+        send("human_visit", { dwell_ms: Math.max(0, Date.now() - loadTime), interaction_kind: kind });
+      }
+      window.addEventListener("click", function () { markHuman("click"); }, { once: true, passive: true });
+      window.addEventListener("scroll", function () { if (window.scrollY > 20) markHuman("scroll"); }, { passive: true });
+    })();
+  </script>
+</body>
+</html>

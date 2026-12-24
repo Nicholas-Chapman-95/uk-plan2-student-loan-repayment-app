@@ -1,0 +1,27 @@
+name: "uk_plan2_student_loan"
+version: "1.0.0"
+config-version: 2
+
+profile: "uk_plan2_student_loan"
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+on-run-start:
+  - "{{ register_plan2_duckdb_macros() }}"
+
+models:
+  uk_plan2_student_loan:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table

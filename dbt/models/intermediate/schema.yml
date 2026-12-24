@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: int_plan2_policy_dates
+    description: "Atomic non-overlapping date boundary spine across Plan 2 threshold and interest rate effective windows."
+    columns:
+      - name: interval_seq
+        tests: [not_null, unique]
+      - name: valid_from
+        tests: [not_null, unique]
+      - name: valid_to
+        tests: [not_null]
+
+  - name: int_plan2_policy_intervals
+    description: "SCD Type 2 effective-dated Plan 2 policy history uniting 6 April thresholds, 1 September RPI resets, and ad-hoc PMR caps."
+    columns:
+      - name: interval_seq
+        tests: [not_null, unique]
+      - name: valid_from
+        tests: [not_null, unique]
+      - name: valid_to
+        tests: [not_null]
+      - name: min_rate_pct
+        tests: [not_null]
+      - name: max_rate_pct
+        tests: [not_null]

@@ -1,0 +1,535 @@
+{
+  "generatedAtUtc": "2026-12-24T19:45:17.350Z",
+  "models": {
+    "plan2_policy.malloy": "// UK Plan 2 Student Loan — Policy & Macro History Semantic Model\n// Built directly over the dbt DuckDB mart: dim_plan2_policy_monthly.parquet\n\nsource: plan2_policy_monthly is duckdb.table('../web/public/data/dim_plan2_policy_monthly.parquet') extend {\n  dimension:\n    policy_era is\n      pick 'Pre-Repayment (2012–16)' when not is_repayment_era_active\n      pick 'Initial Launch (£21k–£26.6k)' when uk_tax_year < 2021\n      pick 'First Freeze (£27,295)' when uk_tax_year >= 2021 and uk_tax_year <= 2024\n      pick 'Uprated (2025–26)' when uk_tax_year = 2025\n      else 'Freeze Era (£29,385)'\n\n    cap_regime is\n      pick 'Flat PMR Cap (Cap < RPI)' when is_pmr_capped and min_rate_pct = max_rate_pct\n      pick 'Sliding-Scale PMR Cap' when is_pmr_capped and min_rate_pct < max_rate_pct\n      else 'Uncapped (RPI to RPI+3%)'\n\n  measure:\n    months_count is count()\n    capped_months is count() { where: is_pmr_capped }\n    pct_months_capped is count() { where: is_pmr_capped } / count()\n    avg_min_rate_pct is min_rate_pct.avg()\n    avg_max_rate_pct is max_rate_pct.avg()\n    peak_max_rate_pct is max_rate_pct.max()\n    avg_pmr_cap_saving_pp is pmr_max_rate_saving_pp.avg()\n    avg_real_max_rate_vs_cpih_pp is real_max_rate_vs_cpih_pp.avg()\n    avg_lower_threshold_nominal_gbp is lower_threshold_gbp.avg()\n    avg_lower_threshold_real_gbp is lower_threshold_real_latest_gbp.avg()\n    avg_rpi_cpih_wedge_pp is rpi_cpih_wedge_pp.avg()\n\n  view: by_tax_year is {\n    where: is_repayment_era_active\n    group_by: uk_tax_year\n    aggregate:\n      avg_lower_threshold_nominal_gbp\n      avg_lower_threshold_real_gbp\n      avg_min_rate_pct\n      avg_max_rate_pct\n      avg_pmr_cap_saving_pp\n      avg_real_max_rate_vs_cpih_pp\n      capped_months\n    order_by: uk_tax_year asc\n  }\n\n  view: by_cap_regime is {\n    group_by: cap_regime\n    aggregate:\n      months_count\n      avg_min_rate_pct\n      avg_max_rate_pct\n      peak_max_rate_pct\n      avg_pmr_cap_saving_pp\n    order_by: months_count desc\n  }\n\n  view: by_policy_era is {\n    group_by: policy_era\n    aggregate:\n      months_count\n      capped_months\n      avg_lower_threshold_nominal_gbp\n      avg_lower_threshold_real_gbp\n      avg_max_rate_pct\n      avg_rpi_cpih_wedge_pp\n  }\n}\n",
+    "plan2_cohorts.malloy": "// UK Plan 2 Student Loan — Simulated Borrower Cohorts Semantic Model\n// Built directly over the dbt DuckDB mart: fct_plan2_cohort_simulations.parquet\n// Powers the Cohort Explorer ('Middle-Earner Trap' heatmap) & Malloy overview post.\n\nsource: plan2_cohorts is duckdb.table('../web/public/data/fct_plan2_cohort_simulations.parquet') extend {\n  dimension:\n    salary_band is\n      pick '£25k–£35k (Lower)' when starting_salary_gbp <= 35000\n      pick '£40k–£55k (Middle-Earner Trap)' when starting_salary_gbp <= 55000\n      pick '£60k–£80k (Upper-Middle)' when starting_salary_gbp <= 80000\n      else '£95k+ (High Earner)'\n\n    balance_band is\n      pick '£15k–£35k (Lower Debt)' when starting_balance_gbp <= 35000\n      pick '£45k–£65k (Typical Plan 2)' when starting_balance_gbp <= 65000\n      else '£75k–£85k (High Debt)'\n\n    outcome_label is\n      pick 'Clears Balance' when clears_before_write_off\n      else '30-Year Write-Off'\n\n  measure:\n    cohort_count is count()\n    clear_rate is count() { where: clears_before_write_off } / count()\n    write_off_rate is count() { where: not clears_before_write_off } / count()\n    avg_real_repaid_gbp is total_repaid_real_gbp.avg()\n    avg_real_interest_gbp is total_interest_real_gbp.avg()\n    avg_written_off_real_gbp is written_off_real_gbp.avg()\n    avg_years_to_clear is years_to_clear.avg()\n    avg_real_repayment_multiple is real_repayment_multiple.avg()\n    overpay_cohorts is count() { where: overpay_beats_isa != null }\n    overpay_win_rate is count() { where: overpay_beats_isa = true } / nullif(count() { where: overpay_beats_isa != null }, 0)\n    avg_net_wealth_delta_real_gbp is net_wealth_delta_real_gbp.avg()\n\n  view: middle_earner_trap_heatmap is {\n    where: threshold_policy = 'frozen_to_2030' and overpay_strategy = 'lump_10k' and salary_growth_pct = 4.5 and repayment_start_year = 2021\n    group_by:\n      starting_salary_gbp\n      starting_balance_gbp\n    aggregate:\n      clear_rate\n      avg_real_repaid_gbp\n      avg_years_to_clear\n      avg_net_wealth_delta_real_gbp\n      overpay_win_rate\n    order_by: starting_salary_gbp asc, starting_balance_gbp asc\n  }\n\n  view: overpay_verdict_by_salary_band is {\n    where: threshold_policy = 'frozen_to_2030' and overpay_strategy != 'paye_only'\n    group_by:\n      salary_band\n      overpay_strategy\n    aggregate:\n      cohort_count\n      clear_rate\n      overpay_win_rate\n      avg_net_wealth_delta_real_gbp\n      avg_real_repaid_gbp\n    order_by: salary_band asc, overpay_strategy asc\n  }\n\n  view: threshold_freeze_impact is {\n    where: overpay_strategy = 'paye_only' and repayment_start_year = 2021 and salary_growth_pct = 4.5\n    group_by:\n      salary_band\n      threshold_policy\n    aggregate:\n      clear_rate\n      avg_real_repaid_gbp\n      avg_real_interest_gbp\n      avg_written_off_real_gbp\n    order_by: salary_band asc, threshold_policy asc\n  }\n\n  view: salary_band_summary is {\n    where: overpay_strategy = 'paye_only' and threshold_policy = 'frozen_to_2030'\n    group_by: salary_band\n    aggregate:\n      cohort_count\n      clear_rate\n      write_off_rate\n      avg_real_repaid_gbp\n      avg_real_interest_gbp\n      avg_years_to_clear\n      avg_real_repayment_multiple\n    order_by: avg_real_repaid_gbp desc\n  }\n}\n"
+  },
+  "queries": [
+    {
+      "id": "middle_earner_trap_heatmap",
+      "title": "Middle-Earner Trap Heatmap (£10k Overpay vs. 6.5% ISA)",
+      "file": "plan2_cohorts.malloy",
+      "description": "Salary × Balance matrix showing clear rate, real lifetime repaid, and net wealth gain/loss from a £10k lump sum vs. investing in an ISA.",
+      "malloyQuery": "run: plan2_cohorts -> middle_earner_trap_heatmap",
+      "compiledSql": "SELECT \n   base.\"starting_salary_gbp\" as \"starting_salary_gbp\",\n   base.\"starting_balance_gbp\" as \"starting_balance_gbp\",\n   (COUNT(CASE WHEN base.\"clears_before_write_off\" THEN 1 END))*1.0/COUNT(1) as \"clear_rate\",\n   AVG(base.\"total_repaid_real_gbp\") as \"avg_real_repaid_gbp\",\n   AVG(base.\"years_to_clear\") as \"avg_years_to_clear\",\n   AVG(base.\"net_wealth_delta_real_gbp\") as \"avg_net_wealth_delta_real_gbp\",\n   (COUNT(CASE WHEN base.\"overpay_beats_isa\"=true THEN 1 END))*1.0/(NULLIF(COUNT(CASE WHEN base.\"overpay_beats_isa\" IS NOT NULL THEN 1 END),0)) as \"overpay_win_rate\"\nFROM fct_plan2_cohort_simulations as base\nWHERE (((base.\"threshold_policy\"='frozen_to_2030') and (base.\"overpay_strategy\"='lump_10k')) and (base.\"salary_growth_pct\"=4.5::DOUBLE)) and (base.\"repayment_start_year\"=2021)\nGROUP BY 1,2\nORDER BY 1 asc NULLS LAST,2 asc NULLS LAST\n",
+      "rowCount": 96,
+      "previewRows": [
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 15000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 25000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 35000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 45000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 55000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 65000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 75000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 25000,
+          "starting_balance_gbp": 85000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 13158.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 30000,
+          "starting_balance_gbp": 15000,
+          "clear_rate": 1,
+          "avg_real_repaid_gbp": 15696.22,
+          "avg_years_to_clear": 13.75,
+          "avg_net_wealth_delta_real_gbp": -13652.68,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 30000,
+          "starting_balance_gbp": 25000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 25335.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 30000,
+          "starting_balance_gbp": 35000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 25335.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        },
+        {
+          "starting_salary_gbp": 30000,
+          "starting_balance_gbp": 45000,
+          "clear_rate": 0,
+          "avg_real_repaid_gbp": 25335.19,
+          "avg_years_to_clear": null,
+          "avg_net_wealth_delta_real_gbp": -25303.13,
+          "overpay_win_rate": 0
+        }
+      ]
+    },
+    {
+      "id": "overpay_verdict_by_salary_band",
+      "title": "Overpay vs. ISA Win Rate by Salary Band",
+      "file": "plan2_cohorts.malloy",
+      "description": "Governed comparison of £10k lump sum and £250/mo overpayments across UK salary bands under the Apr 2030 threshold freeze.",
+      "malloyQuery": "run: plan2_cohorts -> overpay_verdict_by_salary_band",
+      "compiledSql": "SELECT \n   CASE WHEN (base.\"starting_salary_gbp\"<=35000) THEN '£25k–£35k (Lower)' WHEN (base.\"starting_salary_gbp\"<=55000) THEN '£40k–£55k (Middle-Earner Trap)' WHEN (base.\"starting_salary_gbp\"<=80000) THEN '£60k–£80k (Upper-Middle)' ELSE '£95k+ (High Earner)' END as \"salary_band\",\n   base.\"overpay_strategy\" as \"overpay_strategy\",\n   COUNT(1) as \"cohort_count\",\n   (COUNT(CASE WHEN base.\"clears_before_write_off\" THEN 1 END))*1.0/COUNT(1) as \"clear_rate\",\n   (COUNT(CASE WHEN base.\"overpay_beats_isa\"=true THEN 1 END))*1.0/(NULLIF(COUNT(CASE WHEN base.\"overpay_beats_isa\" IS NOT NULL THEN 1 END),0)) as \"overpay_win_rate\",\n   AVG(base.\"net_wealth_delta_real_gbp\") as \"avg_net_wealth_delta_real_gbp\",\n   AVG(base.\"total_repaid_real_gbp\") as \"avg_real_repaid_gbp\"\nFROM fct_plan2_cohort_simulations as base\nWHERE (base.\"threshold_policy\"='frozen_to_2030') and (COALESCE(base.\"overpay_strategy\"!='paye_only',true))\nGROUP BY 1,2\nORDER BY 1 asc NULLS LAST,2 asc NULLS LAST\n",
+      "rowCount": 8,
+      "previewRows": [
+        {
+          "salary_band": "£25k–£35k (Lower)",
+          "overpay_strategy": "lump_10k",
+          "cohort_count": 216,
+          "clear_rate": 0.16203703703703703,
+          "overpay_win_rate": 0,
+          "avg_net_wealth_delta_real_gbp": -22906.64694444441,
+          "avg_real_repaid_gbp": 26171.546388888855
+        },
+        {
+          "salary_band": "£25k–£35k (Lower)",
+          "overpay_strategy": "monthly_250",
+          "cohort_count": 216,
+          "clear_rate": 0.6064814814814815,
+          "overpay_win_rate": 0,
+          "avg_net_wealth_delta_real_gbp": -66069.06587962963,
+          "avg_real_repaid_gbp": 51614.699907407405
+        },
+        {
+          "salary_band": "£40k–£55k (Middle-Earner Trap)",
+          "overpay_strategy": "lump_10k",
+          "cohort_count": 288,
+          "clear_rate": 0.4965277777777778,
+          "overpay_win_rate": 0.2534722222222222,
+          "avg_net_wealth_delta_real_gbp": -14113.660138888878,
+          "avg_real_repaid_gbp": 53197.28374999995
+        },
+        {
+          "salary_band": "£40k–£55k (Middle-Earner Trap)",
+          "overpay_strategy": "monthly_250",
+          "cohort_count": 288,
+          "clear_rate": 0.8194444444444444,
+          "overpay_win_rate": 0.2986111111111111,
+          "avg_net_wealth_delta_real_gbp": -36524.877361111154,
+          "avg_real_repaid_gbp": 64046.18055555557
+        },
+        {
+          "salary_band": "£60k–£80k (Upper-Middle)",
+          "overpay_strategy": "lump_10k",
+          "cohort_count": 216,
+          "clear_rate": 0.8472222222222222,
+          "overpay_win_rate": 0.7731481481481481,
+          "avg_net_wealth_delta_real_gbp": -4232.524907407413,
+          "avg_real_repaid_gbp": 62522.87078703698
+        },
+        {
+          "salary_band": "£60k–£80k (Upper-Middle)",
+          "overpay_strategy": "monthly_250",
+          "cohort_count": 216,
+          "clear_rate": 0.9814814814814815,
+          "overpay_win_rate": 0.7731481481481481,
+          "avg_net_wealth_delta_real_gbp": -8715.458379629627,
+          "avg_real_repaid_gbp": 62537.301851851866
+        },
+        {
+          "salary_band": "£95k+ (High Earner)",
+          "overpay_strategy": "lump_10k",
+          "cohort_count": 144,
+          "clear_rate": 1,
+          "overpay_win_rate": 0.9305555555555556,
+          "avg_net_wealth_delta_real_gbp": 253.6356944444443,
+          "avg_real_repaid_gbp": 58065.85875000003
+        },
+        {
+          "salary_band": "£95k+ (High Earner)",
+          "overpay_strategy": "monthly_250",
+          "cohort_count": 144,
+          "clear_rate": 1,
+          "overpay_win_rate": 0.9930555555555556,
+          "avg_net_wealth_delta_real_gbp": 329.22076388888877,
+          "avg_real_repaid_gbp": 57712.05770833334
+        }
+      ]
+    },
+    {
+      "id": "threshold_freeze_impact",
+      "title": "Threshold Freeze Fiscal Drag Impact",
+      "file": "plan2_cohorts.malloy",
+      "description": "Quantifies extra real-terms repayments caused by freezing the £29,385 threshold vs. indexing from 2027.",
+      "malloyQuery": "run: plan2_cohorts -> threshold_freeze_impact",
+      "compiledSql": "SELECT \n   CASE WHEN (base.\"starting_salary_gbp\"<=35000) THEN '£25k–£35k (Lower)' WHEN (base.\"starting_salary_gbp\"<=55000) THEN '£40k–£55k (Middle-Earner Trap)' WHEN (base.\"starting_salary_gbp\"<=80000) THEN '£60k–£80k (Upper-Middle)' ELSE '£95k+ (High Earner)' END as \"salary_band\",\n   base.\"threshold_policy\" as \"threshold_policy\",\n   (COUNT(CASE WHEN base.\"clears_before_write_off\" THEN 1 END))*1.0/COUNT(1) as \"clear_rate\",\n   AVG(base.\"total_repaid_real_gbp\") as \"avg_real_repaid_gbp\",\n   AVG(base.\"total_interest_real_gbp\") as \"avg_real_interest_gbp\",\n   AVG(base.\"written_off_real_gbp\") as \"avg_written_off_real_gbp\"\nFROM fct_plan2_cohort_simulations as base\nWHERE ((base.\"overpay_strategy\"='paye_only') and (base.\"repayment_start_year\"=2021)) and (base.\"salary_growth_pct\"=4.5::DOUBLE)\nGROUP BY 1,2\nORDER BY 1 asc NULLS LAST,2 asc NULLS LAST\n",
+      "rowCount": 12,
+      "previewRows": [
+        {
+          "salary_band": "£25k–£35k (Lower)",
+          "threshold_policy": "frozen_to_2030",
+          "clear_rate": 0.041666666666666664,
+          "avg_real_repaid_gbp": 15397.589166666665,
+          "avg_real_interest_gbp": 59012.144583333335,
+          "avg_written_off_real_gbp": 60449.61000000001
+        },
+        {
+          "salary_band": "£25k–£35k (Lower)",
+          "threshold_policy": "indexed_2027",
+          "clear_rate": 0.041666666666666664,
+          "avg_real_repaid_gbp": 10182.301666666668,
+          "avg_real_interest_gbp": 54329.20249999999,
+          "avg_written_off_real_gbp": 60828.88250000001
+        },
+        {
+          "salary_band": "£25k–£35k (Lower)",
+          "threshold_policy": "permanent_freeze",
+          "clear_rate": 0.125,
+          "avg_real_repaid_gbp": 31533.49083333334,
+          "avg_real_interest_gbp": 76082.01791666666,
+          "avg_written_off_real_gbp": 61064.818333333336
+        },
+        {
+          "salary_band": "£40k–£55k (Middle-Earner Trap)",
+          "threshold_policy": "frozen_to_2030",
+          "clear_rate": 0.34375,
+          "avg_real_repaid_gbp": 51612.058750000004,
+          "avg_real_interest_gbp": 71366.4425,
+          "avg_written_off_real_gbp": 41694.5384375
+        },
+        {
+          "salary_band": "£40k–£55k (Middle-Earner Trap)",
+          "threshold_policy": "indexed_2027",
+          "clear_rate": 0.3125,
+          "avg_real_repaid_gbp": 47329.66156250001,
+          "avg_real_interest_gbp": 69758.20625,
+          "avg_written_off_real_gbp": 43775.784375
+        },
+        {
+          "salary_band": "£40k–£55k (Middle-Earner Trap)",
+          "threshold_policy": "permanent_freeze",
+          "clear_rate": 0.46875,
+          "avg_real_repaid_gbp": 61470.46749999997,
+          "avg_real_interest_gbp": 66713.0571875,
+          "avg_written_off_real_gbp": 29445.456874999996
+        },
+        {
+          "salary_band": "£60k–£80k (Upper-Middle)",
+          "threshold_policy": "frozen_to_2030",
+          "clear_rate": 0.8333333333333334,
+          "avg_real_repaid_gbp": 68772.45749999999,
+          "avg_real_interest_gbp": 40613.69666666667,
+          "avg_written_off_real_gbp": 6341.942083333332
+        },
+        {
+          "salary_band": "£60k–£80k (Upper-Middle)",
+          "threshold_policy": "indexed_2027",
+          "clear_rate": 0.75,
+          "avg_real_repaid_gbp": 68388.20208333332,
+          "avg_real_interest_gbp": 43669.27916666667,
+          "avg_written_off_real_gbp": 8619.797083333333
+        },
+        {
+          "salary_band": "£60k–£80k (Upper-Middle)",
+          "threshold_policy": "permanent_freeze",
+          "clear_rate": 0.875,
+          "avg_real_repaid_gbp": 70365.74833333334,
+          "avg_real_interest_gbp": 37122.23708333333,
+          "avg_written_off_real_gbp": 2584.914583333333
+        },
+        {
+          "salary_band": "£95k+ (High Earner)",
+          "threshold_policy": "frozen_to_2030",
+          "clear_rate": 1,
+          "avg_real_repaid_gbp": 61648.736875,
+          "avg_real_interest_gbp": 18883.856875,
+          "avg_written_off_real_gbp": 0
+        },
+        {
+          "salary_band": "£95k+ (High Earner)",
+          "threshold_policy": "indexed_2027",
+          "clear_rate": 1,
+          "avg_real_repaid_gbp": 62126.71125,
+          "avg_real_interest_gbp": 19655.15,
+          "avg_written_off_real_gbp": 0
+        },
+        {
+          "salary_band": "£95k+ (High Earner)",
+          "threshold_policy": "permanent_freeze",
+          "clear_rate": 1,
+          "avg_real_repaid_gbp": 61364.130625,
+          "avg_real_interest_gbp": 18424.608125,
+          "avg_written_off_real_gbp": 0
+        }
+      ]
+    },
+    {
+      "id": "salary_band_summary",
+      "title": "Plan 2 Cohort Outcomes by Salary Band",
+      "file": "plan2_cohorts.malloy",
+      "description": "Clear rate, write-off rate, real repayment multiple, and average years to clear across salary bands.",
+      "malloyQuery": "run: plan2_cohorts -> salary_band_summary",
+      "compiledSql": "SELECT \n   CASE WHEN (base.\"starting_salary_gbp\"<=35000) THEN '£25k–£35k (Lower)' WHEN (base.\"starting_salary_gbp\"<=55000) THEN '£40k–£55k (Middle-Earner Trap)' WHEN (base.\"starting_salary_gbp\"<=80000) THEN '£60k–£80k (Upper-Middle)' ELSE '£95k+ (High Earner)' END as \"salary_band\",\n   COUNT(1) as \"cohort_count\",\n   (COUNT(CASE WHEN base.\"clears_before_write_off\" THEN 1 END))*1.0/COUNT(1) as \"clear_rate\",\n   (COUNT(CASE WHEN COALESCE(NOT base.\"clears_before_write_off\",TRUE) THEN 1 END))*1.0/COUNT(1) as \"write_off_rate\",\n   AVG(base.\"total_repaid_real_gbp\") as \"avg_real_repaid_gbp\",\n   AVG(base.\"total_interest_real_gbp\") as \"avg_real_interest_gbp\",\n   AVG(base.\"years_to_clear\") as \"avg_years_to_clear\",\n   AVG(base.\"real_repayment_multiple\") as \"avg_real_repayment_multiple\"\nFROM fct_plan2_cohort_simulations as base\nWHERE (base.\"overpay_strategy\"='paye_only') and (base.\"threshold_policy\"='frozen_to_2030')\nGROUP BY 1\nORDER BY 5 desc NULLS LAST\n",
+      "rowCount": 4,
+      "previewRows": [
+        {
+          "salary_band": "£60k–£80k (Upper-Middle)",
+          "cohort_count": 216,
+          "clear_rate": 0.7638888888888888,
+          "write_off_rate": 0.2361111111111111,
+          "avg_real_repaid_gbp": 65741.74814814812,
+          "avg_real_interest_gbp": 41530.07458333332,
+          "avg_years_to_clear": 12.192848484848488,
+          "avg_real_repayment_multiple": 1.2788379629629631
+        },
+        {
+          "salary_band": "£95k+ (High Earner)",
+          "cohort_count": 144,
+          "clear_rate": 0.9930555555555556,
+          "write_off_rate": 0.006944444444444444,
+          "avg_real_repaid_gbp": 61847.260347222225,
+          "avg_real_interest_gbp": 19265.424027777764,
+          "avg_years_to_clear": 8.55244755244755,
+          "avg_real_repayment_multiple": 1.1908194444444442
+        },
+        {
+          "salary_band": "£40k–£55k (Middle-Earner Trap)",
+          "cohort_count": 288,
+          "clear_rate": 0.3715277777777778,
+          "write_off_rate": 0.6284722222222222,
+          "avg_real_repaid_gbp": 50846.43427083326,
+          "avg_real_interest_gbp": 66691.59208333335,
+          "avg_years_to_clear": 15.07467289719626,
+          "avg_real_repayment_multiple": 1.0898194444444438
+        },
+        {
+          "salary_band": "£25k–£35k (Lower)",
+          "cohort_count": 216,
+          "clear_rate": 0.0787037037037037,
+          "write_off_rate": 0.9212962962962963,
+          "avg_real_repaid_gbp": 18081.5424537037,
+          "avg_real_interest_gbp": 59659.2432407408,
+          "avg_years_to_clear": 19.283529411764704,
+          "avg_real_repayment_multiple": 0.44493055555555555
+        }
+      ]
+    },
+    {
+      "id": "policy_by_tax_year",
+      "title": "Historical Plan 2 Policy & PMR Cap Relief by Tax Year",
+      "file": "plan2_policy.malloy",
+      "description": "Annual Plan 2 nominal & CPIH-real thresholds, interest ranges, and PMR cap savings.",
+      "malloyQuery": "run: plan2_policy_monthly -> by_tax_year",
+      "compiledSql": "SELECT \n   base.\"uk_tax_year\" as \"uk_tax_year\",\n   AVG(base.\"lower_threshold_gbp\") as \"avg_lower_threshold_nominal_gbp\",\n   AVG(base.\"lower_threshold_real_latest_gbp\") as \"avg_lower_threshold_real_gbp\",\n   AVG(base.\"min_rate_pct\") as \"avg_min_rate_pct\",\n   AVG(base.\"max_rate_pct\") as \"avg_max_rate_pct\",\n   AVG(base.\"pmr_max_rate_saving_pp\") as \"avg_pmr_cap_saving_pp\",\n   AVG(base.\"real_max_rate_vs_cpih_pp\") as \"avg_real_max_rate_vs_cpih_pp\",\n   COUNT(CASE WHEN base.\"is_pmr_capped\" THEN 1 END) as \"capped_months\"\nFROM dim_plan2_policy_monthly as base\nWHERE base.\"is_repayment_era_active\"\nGROUP BY 1\nORDER BY 1 asc NULLS LAST\n",
+      "rowCount": 12,
+      "previewRows": [
+        {
+          "uk_tax_year": 2016,
+          "avg_lower_threshold_nominal_gbp": 21000,
+          "avg_lower_threshold_real_gbp": 29864.75,
+          "avg_min_rate_pct": 1.3083333333333331,
+          "avg_max_rate_pct": 4.3083333333333345,
+          "avg_pmr_cap_saving_pp": 0,
+          "avg_real_max_rate_vs_cpih_pp": 2.933333333333333,
+          "capped_months": 0
+        },
+        {
+          "uk_tax_year": 2017,
+          "avg_lower_threshold_nominal_gbp": 21000,
+          "avg_lower_threshold_real_gbp": 29098.416666666668,
+          "avg_min_rate_pct": 2.4750000000000005,
+          "avg_max_rate_pct": 5.4750000000000005,
+          "avg_pmr_cap_saving_pp": 0,
+          "avg_real_max_rate_vs_cpih_pp": 2.8249999999999997,
+          "capped_months": 0
+        },
+        {
+          "uk_tax_year": 2018,
+          "avg_lower_threshold_nominal_gbp": 25000,
+          "avg_lower_threshold_real_gbp": 33918.75,
+          "avg_min_rate_pct": 3.2166666666666663,
+          "avg_max_rate_pct": 6.216666666666665,
+          "avg_pmr_cap_saving_pp": 0,
+          "avg_real_max_rate_vs_cpih_pp": 4.091666666666667,
+          "capped_months": 0
+        },
+        {
+          "uk_tax_year": 2019,
+          "avg_lower_threshold_nominal_gbp": 25725,
+          "avg_lower_threshold_real_gbp": 34318.666666666664,
+          "avg_min_rate_pct": 2.774999999999999,
+          "avg_max_rate_pct": 5.7749999999999995,
+          "avg_pmr_cap_saving_pp": 0,
+          "avg_real_max_rate_vs_cpih_pp": 4.058333333333334,
+          "capped_months": 0
+        },
+        {
+          "uk_tax_year": 2020,
+          "avg_lower_threshold_nominal_gbp": 26575,
+          "avg_lower_threshold_real_gbp": 35170.916666666664,
+          "avg_min_rate_pct": 2.516666666666667,
+          "avg_max_rate_pct": 5.516666666666667,
+          "avg_pmr_cap_saving_pp": 0,
+          "avg_real_max_rate_vs_cpih_pp": 4.716666666666667,
+          "capped_months": 0
+        },
+        {
+          "uk_tax_year": 2021,
+          "avg_lower_threshold_nominal_gbp": 27295,
+          "avg_lower_threshold_real_gbp": 34853.25,
+          "avg_min_rate_pct": 1.9583333333333333,
+          "avg_max_rate_pct": 4.766666666666667,
+          "avg_pmr_cap_saving_pp": 0.19166666666666665,
+          "avg_real_max_rate_vs_cpih_pp": 1.1083333333333336,
+          "capped_months": 8
+        },
+        {
+          "uk_tax_year": 2022,
+          "avg_lower_threshold_nominal_gbp": 27295,
+          "avg_lower_threshold_real_gbp": 32046.5,
+          "avg_min_rate_pct": 4.4,
+          "avg_max_rate_pct": 5.6499999999999995,
+          "avg_pmr_cap_saving_pp": 3.225,
+          "avg_real_max_rate_vs_cpih_pp": -3.108333333333333,
+          "capped_months": 7
+        },
+        {
+          "uk_tax_year": 2023,
+          "avg_lower_threshold_nominal_gbp": 27295,
+          "avg_lower_threshold_real_gbp": 30350.75,
+          "avg_min_rate_pct": 7.283333333333332,
+          "avg_max_rate_pct": 7.283333333333332,
+          "avg_pmr_cap_saving_pp": 7.341666666666668,
+          "avg_real_max_rate_vs_cpih_pp": 1.708333333333333,
+          "capped_months": 12
+        },
+        {
+          "uk_tax_year": 2024,
+          "avg_lower_threshold_nominal_gbp": 27295,
+          "avg_lower_threshold_real_gbp": 29406.833333333332,
+          "avg_min_rate_pct": 5.791666666666665,
+          "avg_max_rate_pct": 7.541666666666665,
+          "avg_pmr_cap_saving_pp": 3.591666666666667,
+          "avg_real_max_rate_vs_cpih_pp": 4.324999999999999,
+          "capped_months": 5
+        },
+        {
+          "uk_tax_year": 2025,
+          "avg_lower_threshold_nominal_gbp": 28470,
+          "avg_lower_threshold_real_gbp": 29552.25,
+          "avg_min_rate_pct": 3.6583333333333337,
+          "avg_max_rate_pct": 6.658333333333335,
+          "avg_pmr_cap_saving_pp": 0,
+          "avg_real_max_rate_vs_cpih_pp": 2.8833333333333333,
+          "capped_months": 0
+        },
+        {
+          "uk_tax_year": 2026,
+          "avg_lower_threshold_nominal_gbp": 29385,
+          "avg_lower_threshold_real_gbp": 29640.625,
+          "avg_min_rate_pct": 3.725000000000001,
+          "avg_max_rate_pct": 6.083333333333333,
+          "avg_pmr_cap_saving_pp": 0.6416666666666666,
+          "avg_real_max_rate_vs_cpih_pp": 2.8625,
+          "capped_months": 7
+        },
+        {
+          "uk_tax_year": 2027,
+          "avg_lower_threshold_nominal_gbp": 29385,
+          "avg_lower_threshold_real_gbp": null,
+          "avg_min_rate_pct": 4.1,
+          "avg_max_rate_pct": 6,
+          "avg_pmr_cap_saving_pp": 1.1,
+          "avg_real_max_rate_vs_cpih_pp": null,
+          "capped_months": 5
+        }
+      ]
+    },
+    {
+      "id": "policy_by_cap_regime",
+      "title": "Months Spent Under PMR Cap Regimes (2012–2027)",
+      "file": "plan2_policy.malloy",
+      "description": "Breakdown of flat PMR cap vs. sliding-scale PMR cap vs. uncapped months since Plan 2 launched.",
+      "malloyQuery": "run: plan2_policy_monthly -> by_cap_regime",
+      "compiledSql": "SELECT \n   CASE WHEN (base.\"is_pmr_capped\" and (base.\"min_rate_pct\"=base.\"max_rate_pct\")) THEN 'Flat PMR Cap (Cap < RPI)' WHEN (base.\"is_pmr_capped\" and (base.\"min_rate_pct\"<base.\"max_rate_pct\")) THEN 'Sliding-Scale PMR Cap' ELSE 'Uncapped (RPI to RPI+3%)' END as \"cap_regime\",\n   COUNT(1) as \"months_count\",\n   AVG(base.\"min_rate_pct\") as \"avg_min_rate_pct\",\n   AVG(base.\"max_rate_pct\") as \"avg_max_rate_pct\",\n   max(base.\"max_rate_pct\") as \"peak_max_rate_pct\",\n   AVG(base.\"pmr_max_rate_saving_pp\") as \"avg_pmr_cap_saving_pp\"\nFROM dim_plan2_policy_monthly as base\nGROUP BY 1\nORDER BY 2 desc NULLS LAST\n",
+      "rowCount": 3,
+      "previewRows": [
+        {
+          "cap_regime": "Uncapped (RPI to RPI+3%)",
+          "months_count": 136,
+          "avg_min_rate_pct": 2.7455882352941194,
+          "avg_max_rate_pct": 5.7455882352941225,
+          "peak_max_rate_pct": 7.3,
+          "avg_pmr_cap_saving_pp": 0
+        },
+        {
+          "cap_regime": "Flat PMR Cap (Cap < RPI)",
+          "months_count": 24,
+          "avg_min_rate_pct": 7.170833333333333,
+          "avg_max_rate_pct": 7.170833333333333,
+          "peak_max_rate_pct": 8,
+          "avg_pmr_cap_saving_pp": 7.079166666666666
+        },
+        {
+          "cap_regime": "Sliding-Scale PMR Cap",
+          "months_count": 20,
+          "avg_min_rate_pct": 3.170000000000001,
+          "avg_max_rate_pct": 5.3950000000000005,
+          "peak_max_rate_pct": 6,
+          "avg_pmr_cap_saving_pp": 0.7749999999999998
+        }
+      ]
+    }
+  ]
+}

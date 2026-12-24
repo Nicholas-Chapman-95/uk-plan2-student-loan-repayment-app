@@ -1,0 +1,5 @@
+example_id,monthly_income_gbp,annual_threshold_gbp,expected_monthly_threshold_gbp,expected_monthly_repayment_gbp,source_note
+below_threshold,2400,29385,2448,0,"Income below £2,448/mo Plan 2 threshold pays £0"
+govuk_2500_plan2,2500,29385,2448,4,"GOV.UK what-you-pay worked example: (£2,500 - £2,448) * 9% = £4.68 floored to £4"
+mid_career_4500,4500,29385,2448,184,"HMRC PAYE rule: floor((4500 - 2448) * 0.09) = floor(184.68) = £184"
+high_earner_7000,7000,29385,2448,409,"HMRC PAYE rule: floor((7000 - 2448) * 0.09) = floor(409.68) = £409"

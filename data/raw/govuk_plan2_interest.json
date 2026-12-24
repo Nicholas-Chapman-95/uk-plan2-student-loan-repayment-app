@@ -1,0 +1,506 @@
+{
+  "analytics_identifier": null,
+  "base_path": "/guidance/how-interest-is-calculated-plan-2",
+  "content_id": "5121b796-f374-4b10-a02e-79ece876a0f3",
+  "description": "Find out how interest is calculated and applied if you have a Plan 2 student loan, as well as previous interest rates.",
+  "details": {
+    "attachments": [],
+    "body": "<div class=\"govspeak\"><h2 id=\"annual-interest-rates\">Annual interest rates</h2>\n<p>The interest rate is set on 1 September using the Retail Price Index (RPI) figure from the previous March.</p>\n\n<div role=\"note\" aria-label=\"Information\" class=\"application-notice info-notice\">\n  <p>The Student Loans Company cannot change interest rates. Interest rates are set by the UK government and confirmed by the Department for Education.</p>\n</div>\n\n<h2 id=\"how-interest-is-applied\">How interest is applied</h2>\n<p>We add interest to your balance each month from the day we make your first payment to you, or to your university or college.</p>\n\n<p>The amount of interest you\u2019re charged while you\u2019re studying is usually a set interest rate of the Retail Price Index (RPI) plus 3%.</p>\n\n<p>We\u2019ll continue to add interest after you leave or finish your course but the amount of interest you\u2019re charged will now be a Variable Interest Rate (VIR) based on your annual income. This VIR is usually the RPI plus up to 3% (RPI+3%).</p>\n\n<p>We\u2019ll continue to charge you interest until your loan has been repaid in full or is \n<a href=\"https://www.gov.uk/repaying-your-student-loan/when-your-student-loan-gets-written-off-or-cancelled\">written off or cancelled. </a></p>\n\n<h3 id=\"if-youre-employed-paye\">If you\u2019re employed (PAYE)</h3>\n\n<p>We add interest to your loan every month.\u00a0During the tax year, April to March, we apply the RPI rate of interest\u00a0only.\u00a0This is because we do not know your total annual income yet.\u00a0We need to know your\u00a0total annual income\u00a0to check\u00a0if you should be charged\u00a0the\u00a0VIR\u00a0rate\u00a0which is the RPI plus up to 3%.\u00a0\u00a0</p>\n\n<p>We\u00a0get\u00a0your income details from HMRC after\u00a0the end of each tax year.\u00a0We\u2019ll\u00a0use this information to\u00a0check the interest we\u00a0charged and adjust your balance if needed.</p>\n\n<h3 id=\"if-youre-self-employed-or-complete-a-self-assessment-tax-return-for-another-reason\">If you\u2019re self-employed or complete a Self Assessment tax return for another reason</h3>\n\n<p>We use the income you report on your Self Assessment tax return to work out your interest rate. We get this information from HMRC after the Self Assessment deadline. \u00a0</p>\n\n<p>We\u2019ll charge interest at the RPI rate only until we get this information. This is because we do not know your total annual income yet.\u00a0We need to know your\u00a0total annual income\u00a0to check\u00a0if you should be charged\u00a0the\u00a0VIR\u00a0rate\u00a0which is the RPI plus up to 3%.\u00a0\u00a0</p>\n\n<p>After we receive your income details from HMRC, we\u2019ll:</p>\n\n<ul>\n  <li>calculate your VIR based on your total income</li>\n  <li>update your interest rate</li>\n  <li>adjust your balance if needed</li>\n</ul>\n\n<p>If you stop being self-employed and are employed only, we\u2019ll use the income information we receive through PAYE instead.</p>\n\n<h3 id=\"if-youre-unemployed\">If you\u2019re unemployed</h3>\n\n<p>We\u2019ll apply the RPI rate of interest every month whilst you\u2019re unemployed.</p>\n\n<p>If you become employed during the year, we\u2019ll check your total annual income from the details HMRC give us after the end of the tax year. We\u2019ll\u00a0use this information to\u00a0check the interest we\u00a0charged and adjust your balance if needed.</p>\n\n<h3 id=\"if-we-do-not-know-your-annual-income\">If we do not know your annual income</h3>\n\n<p>We\u2019ll apply the RPI rate of interest until we get this information.</p>\n\n<p>When we get your income details from HMRC, we\u2019ll check the interest we charged and adjust your balance if needed.</p>\n\n<h3 id=\"if-youre-employed-overseas\">If you\u2019re employed overseas</h3>\n\n<p>The <a href=\"https://www.gov.uk/government/publications/overseas-earnings-thresholds-for-plan-2-student-loans\">repayment thresholds</a> are different if you live overseas.</p>\n\n<p>We\u2019ll ask you to give us details of your gross annual income as part of your overseas assessment.</p>\n\n<p>We use this information to:</p>\n\n<ul>\n  <li>work out your monthly repayment amount</li>\n  <li>calculate your interest rate</li>\n</ul>\n\n<p>The interest rate we\u2019ll charge will be based on the income information you give us for your overseas assessment.</p>\n\n<p>This interest rate will apply for the duration of your overseas assessment. We\u2019ll reassess it when you update your income details.</p>\n\n<div role=\"note\" aria-label=\"Information\" class=\"application-notice info-notice\">\n  <p>We\u2019ll charge you the highest rate of interest if you do not keep your employment details up to date while you\u2019re overseas.</p>\n</div>\n\n<p>If you return to the UK, we\u2019ll calculate your interest using the standard UK process, whether you\u2019re employed, self-employed or unemployed, from the date you return.</p>\n\n<h2 id=\"how-we-calculate-your-interest-rate\">How we calculate your interest rate</h2>\n\n<p>After you leave your course, your interest rate depends on your income.</p>\n\n<p>If your income is:</p>\n\n<ul>\n  <li>the same as or below the lower repayment threshold, we charge the RPI only</li>\n  <li>the same as or above the higher repayment threshold, we charge the RPI+3%</li>\n  <li>between the two thresholds, we charge the RPI plus up to 3%</li>\n</ul>\n\n<p>To work out the extra percentage (up to 3%) we calculate how far your income sits between the lower and higher repayment thresholds.</p>\n\n<p>We then apply that proportion to 3%.</p>\n\n<div class=\"govuk-inset-text\"> \n<p>Example</p>\n\n<p>Your annual income is \u00a340,000.</p>\n\n<p>The lower repayment threshold is \u00a329,385 and the higher repayment threshold is \u00a352,885</p>\n\n<p>Calculation:</p>\n\n<p><b>Step 1.</b> Calculate the difference between your income and the lower repayment threshold.</p>\n\n<p>\u00a340,000 (your income) - \u00a329,385 (lower repayment threshold)\n= \u00a310,615</p>\n\n<p><b>Step 2. </b> Calculate the difference between the two repayment thresholds.</p>\n\n<p>\u00a352,885 (higher repayment threshold) - \u00a329,385 (lower repayment threshold) = \u00a323,500</p>\n\n<p><b>Step 3. </b> Calculate your Variable Interest Rate (VIR) by dividing your answer from step 1 with your answer from step 2 and multiplying that amount by 3</p>\n\n<p>\u00a310,615 (answer from step 1) \u00f7 \u00a323,500 (answer from step 2) = 0.451</p>\n\n<p>0.451 x 3 (extra percentage of up to 3%) = 1.353</p>\n\n<p>Your VIR would be 1.35%</p>\n\n<p>This means your total interest rate would be the RPI + 1.35%. \nThe total interest rate will be capped at 6% between 1 September 2026 and 31 August 2027.</p>\n</div>\n\n<p>This calculation shows the additional percentage charged above RPI when your income sits between the two repayment thresholds. Your total interest rate will always include the RPI.</p>\n\n<h3 id=\"income-and-interest-rate-examples\">Income and interest rate examples</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Your annual income</th>\n      <th scope=\"col\">Your total interest rate</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>\u00a329,385 or less</td>\n      <td>4.1%</td>\n    </tr>\n    <tr>\n      <td>\u00a335,000</td>\n      <td>4.82%</td>\n    </tr>\n    <tr>\n      <td>\u00a340,000</td>\n      <td>5.46%</td>\n    </tr>\n    <tr>\n      <td>\u00a345,000</td>\n      <td>6.09% - interest will be capped at 6% between 1 September 2026 and 31 August 2027</td>\n    </tr>\n    <tr>\n      <td>\u00a352,885 or more</td>\n      <td>7.1% - interest will be capped at 6% between 1 September 2026 and 31 August 2027</td>\n    </tr>\n  </tbody>\n</table>\n\n<p>These examples have been calculated using the <a href=\"https://www.gov.uk/repaying-your-student-loan/what-you-pay\">current repayment thresholds and interest rates</a>.</p>\n\n<p>If your annual income falls between these examples, your interest rate will be different.</p>\n\n<h2 id=\"what-is-the-retail-price-index\">What is the Retail Price Index?</h2>\n<p>The Retail Price Index is a measure of inflation that tracks changes in the UK cost of living over time.</p>\n\n<h2 id=\"what-is-the-interest-rate-cap\">What is the interest rate cap?</h2>\n\n<p>During some periods we may apply an interest rate cap. This is to make sure you\u2019re not charged a higher interest rate than comparable rates found in the commercial market.</p>\n\n<p>The Department for Education checks comparable market interest rates using data that\u2019s published by the Bank of England.</p>\n\n<p>If these comparable market rates fall below the interest rate being charged on Plan 2 loans, then an interest rate cap will be applied. The comparable market rates are reviewed every month so changes can be made to the interest rate cap if needed.</p>\n\n<div role=\"note\" aria-label=\"Information\" class=\"application-notice info-notice\">\n  <p>The interest rate cap is currently being applied at 6%.</p>\n</div>\n\n<h2 id=\"previous-interest-rates\">Previous interest rates</h2>\n\n<p>The rates in the table apply to Plan 2 loans only.</p>\n\n<div class=\"call-to-action\">\n  <p>When the interest rate cap is in place, it\u2019s applied to all Plan 2 loans. This is because the interest rate cap is not based on your circumstances or income.</p>\n\n  <p>When the Retail Price Index plus up to 3% (RPI+3%) is in place, the amount of interest added to your loan is based on your income.</p>\n\n  <p>When the Retail Price Index (RPI) up to the interest cap is in place, the amount of interest added to your loan is based on your income. The interest applied will not be higher than the interest rate cap.</p>\n</div>\n\n<h3 id=\"interest-rates-applied-in-2025\">Interest rates applied in 2025</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2025 to 31 August 2026</td>\n      <td>3.2% to 6.2%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2024\">Interest rates applied in 2024</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2024 to 31 August 2025</td>\n      <td>4.3% to 7.3%</td>\n      <td>RPI+3%</td>\n    </tr>\n    <tr>\n      <td>1 August 2024 to 31 August 2024</td>\n      <td>8%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 June 2024 to 31 July 2024</td>\n      <td>7.9%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 April 2024 to 31 May 2024</td>\n      <td>7.8%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 March 2024 to 31 March 2024</td>\n      <td>7.7%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 January 2024 to 29 February 2024</td>\n      <td>7.6%</td>\n      <td>Interest cap</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2023\">Interest rates applied in 2023</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 December 2023 to 31 December 2023</td>\n      <td>7.5%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 September 2023 to 30 November 2023</td>\n      <td>7.3%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 June 2023 to 31 August 2023</td>\n      <td>7.1%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 March 2023 to 31 May 2023</td>\n      <td>6.9%</td>\n      <td>Interest cap</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2022\">Interest rates applied in 2022</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 December 2022 to 28 February 2023</td>\n      <td>6.5%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 September 2022 to 30 November 2022</td>\n      <td>6.3%</td>\n      <td>Interest cap</td>\n    </tr>\n    <tr>\n      <td>1 March 2022 to 31 August 2022</td>\n      <td>1.5% to 4.5%</td>\n      <td>RPI+3%</td>\n    </tr>\n    <tr>\n      <td>1 January 2022 to 28 February 2022</td>\n      <td>1.5% to 4.4%</td>\n      <td>RPI up to interest cap</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2021\">Interest rates applied in 2021</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 October 2021 to 31 December 2021</td>\n      <td>1.5% to 4.1%</td>\n      <td>RPI up to interest cap</td>\n    </tr>\n    <tr>\n      <td>1 September 2021 to 30 September 2021</td>\n      <td>1.5% to 4.2%</td>\n      <td>RPI up to interest cap</td>\n    </tr>\n    <tr>\n      <td>1 July 2021 to 31 August 2021</td>\n      <td>2.6% to 5.3%</td>\n      <td>RPI up to interest cap</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2020\">Interest rates applied in 2020</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2020 to 30 June 2021</td>\n      <td>2.6% to 5.6%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2019\">Interest rates applied in 2019</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2019 to 31 August 2020</td>\n      <td>2.4% to 5.4%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2018\">Interest rates applied in 2018</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2018 to 31 August 2019</td>\n      <td>3.3% to 6.3%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2017\">Interest rates applied in 2017</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2017 to 31 August 2018</td>\n      <td>3.1% to 6.1%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2016\">Interest rates applied in 2016</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2016 to 31 August 2017</td>\n      <td>1.6% to 4.6%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2015\">Interest rates applied in 2015</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2015 to 31 August 2016</td>\n      <td>0.9% to 3.9%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2014\">Interest rates applied in 2014</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2014 to 31 August 2015</td>\n      <td>2.5% to 5.5%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2013\">Interest rates applied in 2013</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2013 to 31 August 2014</td>\n      <td>3.3% to 6.3%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n\n<h3 id=\"interest-rates-applied-in-2012\">Interest rates applied in 2012</h3>\n\n<table>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Interest rate</th>\n      <th scope=\"col\">Interest rate type</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>1 September 2012 to 31 August 2013</td>\n      <td>3.6% to 6.6%</td>\n      <td>RPI+3%</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+    "change_history": [
+      {
+        "note": "Updated guidance about the interest rate cap.",
+        "public_timestamp": "2026-11-26T13:38:35Z"
+      },
+      {
+        "note": "More guidance had been added to explain how Plan 2 interest is calculated and applied to Plan 2 loans. ",
+        "public_timestamp": "2026-04-05T23:01:04Z"
+      },
+      {
+        "note": "Updated guidance on the interest rate cap.",
+        "public_timestamp": "2024-09-16T13:52:34Z"
+      },
+      {
+        "note": "Plan 2 loan interest rate increased to 8%.",
+        "public_timestamp": "2024-08-01T10:40:12Z"
+      },
+      {
+        "note": "Previous interest rates table has been updated",
+        "public_timestamp": "2024-07-10T10:23:16Z"
+      },
+      {
+        "note": "Current interest rate and previous interest rates table have been updated",
+        "public_timestamp": "2024-04-01T12:00:02Z"
+      },
+      {
+        "note": "Previous interest rates table has been updated",
+        "public_timestamp": "2024-03-01T13:44:46Z"
+      },
+      {
+        "note": "Interest rate information has been updated",
+        "public_timestamp": "2024-01-01T10:00:05Z"
+      },
+      {
+        "note": "The current interest rate cap and previous interest rates table have been updated",
+        "public_timestamp": "2023-12-01T12:02:03Z"
+      },
+      {
+        "note": "Previous interest rates table has been updated",
+        "public_timestamp": "2023-09-01T10:53:47Z"
+      },
+      {
+        "note": "The interest rate cap and previous interest rates table have been updated.",
+        "public_timestamp": "2023-06-01T09:54:38Z"
+      },
+      {
+        "note": "Updates have been made to the previous interest rates table",
+        "public_timestamp": "2023-03-01T11:37:18Z"
+      },
+      {
+        "note": "Updates have been made to the previous interest rates table",
+        "public_timestamp": "2022-12-01T13:37:14Z"
+      },
+      {
+        "note": "Updates have been made to the current interest rate",
+        "public_timestamp": "2022-09-01T08:00:07Z"
+      },
+      {
+        "note": "The interest rate has been updated, there is no interest rate cap currently. Previous interest rate table has also been updated.",
+        "public_timestamp": "2022-03-01T00:30:05Z"
+      },
+      {
+        "note": "Updates have been made to the current interest rate cap and the previous interest rates table. ",
+        "public_timestamp": "2022-01-01T00:15:09Z"
+      },
+      {
+        "note": "Updates made to the current interest rate cap and previous interest rates table.",
+        "public_timestamp": "2021-09-30T23:30:02Z"
+      },
+      {
+        "note": "Current interest rate cap updated to 4.2%\r\n\r\n1 July 2021 to 31 August 2021 -  5.3% added to the previous interest rates table.",
+        "public_timestamp": "2021-09-01T00:00:00Z"
+      },
+      {
+        "note": "Interest rate information updated due to cap being applied.",
+        "public_timestamp": "2021-06-30T23:15:03Z"
+      },
+      {
+        "note": "Updated table with interest rate for 2018/19",
+        "public_timestamp": "2019-09-03T09:25:38Z"
+      },
+      {
+        "note": "First published.",
+        "public_timestamp": "2019-05-14T23:00:00Z"
+      }
+    ],
+    "emphasised_organisations": [
+      "9a9111aa-1db8-4025-8dd2-e08ec3175e72"
+    ],
+    "first_public_at": "2019-05-15T00:00:00.000+01:00",
+    "headers": [
+      {
+        "id": "annual-interest-rates",
+        "level": 2,
+        "text": "Annual interest rates"
+      },
+      {
+        "headers": [
+          {
+            "id": "if-youre-employed-paye",
+            "level": 3,
+            "text": "If you\u2019re employed (PAYE)"
+          },
+          {
+            "id": "if-youre-self-employed-or-complete-a-self-assessment-tax-return-for-another-reason",
+            "level": 3,
+            "text": "If you\u2019re self-employed or complete a Self Assessment tax return for another reason"
+          },
+          {
+            "id": "if-youre-unemployed",
+            "level": 3,
+            "text": "If you\u2019re unemployed"
+          },
+          {
+            "id": "if-we-do-not-know-your-annual-income",
+            "level": 3,
+            "text": "If we do not know your annual income"
+          },
+          {
+            "id": "if-youre-employed-overseas",
+            "level": 3,
+            "text": "If you\u2019re employed overseas"
+          }
+        ],
+        "id": "how-interest-is-applied",
+        "level": 2,
+        "text": "How interest is applied"
+      },
+      {
+        "headers": [
+          {
+            "id": "income-and-interest-rate-examples",
+            "level": 3,
+            "text": "Income and interest rate examples"
+          }
+        ],
+        "id": "how-we-calculate-your-interest-rate",
+        "level": 2,
+        "text": "How we calculate your interest rate"
+      },
+      {
+        "id": "what-is-the-retail-price-index",
+        "level": 2,
+        "text": "What is the Retail Price Index?"
+      },
+      {
+        "id": "what-is-the-interest-rate-cap",
+        "level": 2,
+        "text": "What is the interest rate cap?"
+      },
+      {
+        "headers": [
+          {
+            "id": "interest-rates-applied-in-2025",
+            "level": 3,
+            "text": "Interest rates applied in 2025"
+          },
+          {
+            "id": "interest-rates-applied-in-2024",
+            "level": 3,
+            "text": "Interest rates applied in 2024"
+          },
+          {
+            "id": "interest-rates-applied-in-2023",
+            "level": 3,
+            "text": "Interest rates applied in 2023"
+          },
+          {
+            "id": "interest-rates-applied-in-2022",
+            "level": 3,
+            "text": "Interest rates applied in 2022"
+          },
+          {
+            "id": "interest-rates-applied-in-2021",
+            "level": 3,
+            "text": "Interest rates applied in 2021"
+          },
+          {
+            "id": "interest-rates-applied-in-2020",
+            "level": 3,
+            "text": "Interest rates applied in 2020"
+          },
+          {
+            "id": "interest-rates-applied-in-2019",
+            "level": 3,
+            "text": "Interest rates applied in 2019"
+          },
+          {
+            "id": "interest-rates-applied-in-2018",
+            "level": 3,
+            "text": "Interest rates applied in 2018"
+          },
+          {
+            "id": "interest-rates-applied-in-2017",
+            "level": 3,
+            "text": "Interest rates applied in 2017"
+          },
+          {
+            "id": "interest-rates-applied-in-2016",
+            "level": 3,
+            "text": "Interest rates applied in 2016"
+          },
+          {
+            "id": "interest-rates-applied-in-2015",
+            "level": 3,
+            "text": "Interest rates applied in 2015"
+          },
+          {
+            "id": "interest-rates-applied-in-2014",
+            "level": 3,
+            "text": "Interest rates applied in 2014"
+          },
+          {
+            "id": "interest-rates-applied-in-2013",
+            "level": 3,
+            "text": "Interest rates applied in 2013"
+          },
+          {
+            "id": "interest-rates-applied-in-2012",
+            "level": 3,
+            "text": "Interest rates applied in 2012"
+          }
+        ],
+        "id": "previous-interest-rates",
+        "level": 2,
+        "text": "Previous interest rates"
+      }
+    ],
+    "political": false,
+    "related_mainstream_content": [],
+    "tags": {
+      "browse_pages": []
+    }
+  },
+  "document_type": "detailed_guide",
+  "first_published_at": "2019-05-15T00:00:00+01:00",
+  "links": {
+    "available_translations": [
+      {
+        "api_path": "/api/content/guidance/how-interest-is-calculated-plan-2.cy",
+        "api_url": "https://www.gov.uk/api/content/guidance/how-interest-is-calculated-plan-2.cy",
+        "base_path": "/guidance/how-interest-is-calculated-plan-2.cy",
+        "content_id": "5121b796-f374-4b10-a02e-79ece876a0f3",
+        "document_type": "detailed_guide",
+        "links": {},
+        "locale": "cy",
+        "public_updated_at": "2026-11-26T13:38:35Z",
+        "schema_name": "detailed_guide",
+        "title": "Sut y caiff llog ei gyfrifo \u2013 Cynllun 2",
+        "web_url": "https://www.gov.uk/guidance/how-interest-is-calculated-plan-2.cy",
+        "withdrawn": false
+      },
+      {
+        "api_path": "/api/content/guidance/how-interest-is-calculated-plan-2",
+        "api_url": "https://www.gov.uk/api/content/guidance/how-interest-is-calculated-plan-2",
+        "base_path": "/guidance/how-interest-is-calculated-plan-2",
+        "content_id": "5121b796-f374-4b10-a02e-79ece876a0f3",
+        "document_type": "detailed_guide",
+        "links": {},
+        "locale": "en",
+        "public_updated_at": "2026-11-26T13:38:35Z",
+        "schema_name": "detailed_guide",
+        "title": "How interest is calculated - Plan 2",
+        "web_url": "https://www.gov.uk/guidance/how-interest-is-calculated-plan-2",
+        "withdrawn": false
+      }
+    ],
+    "government": [
+      {
+        "api_path": "/api/content/government/2016-to-2019-may-conservative-government",
+        "api_url": "https://www.gov.uk/api/content/government/2016-to-2019-may-conservative-government",
+        "base_path": "/government/2016-to-2019-may-conservative-government",
+        "content_id": "2255f51d-aff3-4854-8f66-8e4021d29f08",
+        "details": {
+          "current": false,
+          "ended_on": "2016-07-24T00:00:00+00:00",
+          "started_on": "2016-07-13T00:00:00+00:00"
+        },
+        "document_type": "government",
+        "links": {},
+        "locale": "en",
+        "title": "2016 to 2019 May Conservative government",
+        "web_url": "https://www.gov.uk/government/2016-to-2019-may-conservative-government"
+      }
+    ],
+    "organisations": [
+      {
+        "analytics_identifier": "PB27",
+        "api_path": "/api/content/government/organisations/student-loans-company",
+        "api_url": "https://www.gov.uk/api/content/government/organisations/student-loans-company",
+        "base_path": "/government/organisations/student-loans-company",
+        "content_id": "9a9111aa-1db8-4025-8dd2-e08ec3175e72",
+        "details": {
+          "acronym": "SLC",
+          "brand": "department-for-education",
+          "default_news_image": {
+            "high_resolution_url": "https://assets.publishing.service.gov.uk/media/5cdbdf7440f0b66b0a0af67a/s960_Gov_uk_SLC_images_1.jpg",
+            "url": "https://assets.publishing.service.gov.uk/media/5cdbdf74e5274a1792cf26b9/s300_Gov_uk_SLC_images_1.jpg"
+          },
+          "logo": {
+            "crest": "custom",
+            "formatted_title": "Student Loans Company",
+            "image": {
+              "alt_text": "Student Loans Company",
+              "url": "https://assets.publishing.service.gov.uk/media/61ee8aca8fa8f5058d5a7772/SLC_Logo.png"
+            }
+          },
+          "organisation_govuk_status": {
+            "status": "live",
+            "updated_at": null,
+            "url": null
+          }
+        },
+        "document_type": "organisation",
+        "links": {},
+        "locale": "en",
+        "schema_name": "organisation",
+        "title": "Student Loans Company",
+        "web_url": "https://www.gov.uk/government/organisations/student-loans-company",
+        "withdrawn": false
+      }
+    ],
+    "original_primary_publishing_organisation": [
+      {
+        "analytics_identifier": "PB27",
+        "api_path": "/api/content/government/organisations/student-loans-company",
+        "api_url": "https://www.gov.uk/api/content/government/organisations/student-loans-company",
+        "base_path": "/government/organisations/student-loans-company",
+        "content_id": "9a9111aa-1db8-4025-8dd2-e08ec3175e72",
+        "details": {
+          "acronym": "SLC",
+          "brand": "department-for-education",
+          "default_news_image": {
+            "high_resolution_url": "https://assets.publishing.service.gov.uk/media/5cdbdf7440f0b66b0a0af67a/s960_Gov_uk_SLC_images_1.jpg",
+            "url": "https://assets.publishing.service.gov.uk/media/5cdbdf74e5274a1792cf26b9/s300_Gov_uk_SLC_images_1.jpg"
+          },
+          "logo": {
+            "crest": "custom",
+            "formatted_title": "Student Loans Company",
+            "image": {
+              "alt_text": "Student Loans Company",
+              "url": "https://assets.publishing.service.gov.uk/media/61ee8aca8fa8f5058d5a7772/SLC_Logo.png"
+            }
+          },
+          "organisation_govuk_status": {
+            "status": "live",
+            "updated_at": null,
+            "url": null
+          }
+        },
+        "document_type": "organisation",
+        "links": {},
+        "locale": "en",
+        "schema_name": "organisation",
+        "title": "Student Loans Company",
+        "web_url": "https://www.gov.uk/government/organisations/student-loans-company",
+        "withdrawn": false
+      }
+    ],
+    "primary_publishing_organisation": [
+      {
+        "analytics_identifier": "PB27",
+        "api_path": "/api/content/government/organisations/student-loans-company",
+        "api_url": "https://www.gov.uk/api/content/government/organisations/student-loans-company",
+        "base_path": "/government/organisations/student-loans-company",
+        "content_id": "9a9111aa-1db8-4025-8dd2-e08ec3175e72",
+        "details": {
+          "acronym": "SLC",
+          "brand": "department-for-education",
+          "default_news_image": {
+            "high_resolution_url": "https://assets.publishing.service.gov.uk/media/5cdbdf7440f0b66b0a0af67a/s960_Gov_uk_SLC_images_1.jpg",
+            "url": "https://assets.publishing.service.gov.uk/media/5cdbdf74e5274a1792cf26b9/s300_Gov_uk_SLC_images_1.jpg"
+          },
+          "logo": {
+            "crest": "custom",
+            "formatted_title": "Student Loans Company",
+            "image": {
+              "alt_text": "Student Loans Company",
+              "url": "https://assets.publishing.service.gov.uk/media/61ee8aca8fa8f5058d5a7772/SLC_Logo.png"
+            }
+          },
+          "organisation_govuk_status": {
+            "status": "live",
+            "updated_at": null,
+            "url": null
+          }
+        },
+        "document_type": "organisation",
+        "links": {},
+        "locale": "en",
+        "schema_name": "organisation",
+        "title": "Student Loans Company",
+        "web_url": "https://www.gov.uk/government/organisations/student-loans-company",
+        "withdrawn": false
+      }
+    ],
+    "taxons": [
+      {
+        "api_path": "/api/content/education/student-loans-bursaries-and-sponsorship",
+        "api_url": "https://www.gov.uk/api/content/education/student-loans-bursaries-and-sponsorship",
+        "base_path": "/education/student-loans-bursaries-and-sponsorship",
+        "content_id": "5c9372ef-8cac-4c41-b95b-6117ea052b78",
+        "description": "Get student finance, contact Student Finance England, guidance on repaying your loan, the Advanced Learner Loan, postgraduate and teacher training funding. ",
+        "details": {
+          "internal_name": "Student loans",
+          "notes_for_editors": "",
+          "visible_to_departmental_editors": false
+        },
+        "document_type": "taxon",
+        "links": {
+          "parent_taxons": [
+            {
+              "api_path": "/api/content/education/funding-and-finance-for-students",
+              "api_url": "https://www.gov.uk/api/content/education/funding-and-finance-for-students",
+              "base_path": "/education/funding-and-finance-for-students",
+              "content_id": "23265b25-7ec3-4960-8517-4ff8d4d92cac",
+              "description": "Register, apply for and manage student finance. Loans, sponsorship, getting help with studying if you're a parent or carer.",
+              "details": {
+                "internal_name": "Funding and finance for students",
+                "notes_for_editors": "",
+                "visible_to_departmental_editors": false
+              },
+              "document_type": "taxon",
+              "links": {
+                "parent_taxons": [
+                  {
+                    "api_path": "/api/content/education",
+                    "api_url": "https://www.gov.uk/api/content/education",
+                    "base_path": "/education",
+                    "content_id": "c58fdadd-7743-46d6-9629-90bb3ccc4ef0",
+                    "description": "Schools and academies, further and higher education, apprenticeships and other skills training, student funding, early years.",
+                    "details": {
+                      "internal_name": "Education, training and skills",
+                      "notes_for_editors": "",
+                      "visible_to_departmental_editors": true
+                    },
+                    "document_type": "taxon",
+                    "links": {
+                      "root_taxon": [
+                        {
+                          "api_path": "/api/content/",
+                          "api_url": "https://www.gov.uk/api/content/",
+                          "base_path": "/",
+                          "content_id": "f3bbdec2-0e62-4520-a7fd-6ffd5d36e03a",
+                          "document_type": "homepage",
+                          "links": {},
+                          "locale": "en",
+                          "public_updated_at": "2026-02-18T13:00:23Z",
+                          "schema_name": "homepage",
+                          "title": "GOV.UK homepage",
+                          "web_url": "https://www.gov.uk/",
+                          "withdrawn": false
+                        }
+                      ]
+                    },
+                    "locale": "en",
+                    "phase": "live",
+                    "public_updated_at": "2018-06-07T15:19:07Z",
+                    "schema_name": "taxon",
+                    "title": "Education, training and skills",
+                    "web_url": "https://www.gov.uk/education",
+                    "withdrawn": false
+                  }
+                ]
+              },
+              "locale": "en",
+              "phase": "live",
+              "public_updated_at": "2017-06-29T13:03:01Z",
+              "schema_name": "taxon",
+              "title": "Funding and finance for students",
+              "web_url": "https://www.gov.uk/education/funding-and-finance-for-students",
+              "withdrawn": false
+            }
+          ]
+        },
+        "locale": "en",
+        "phase": "live",
+        "public_updated_at": "2019-05-30T09:45:03Z",
+        "schema_name": "taxon",
+        "title": "Student loans",
+        "web_url": "https://www.gov.uk/education/student-loans-bursaries-and-sponsorship",
+        "withdrawn": false
+      }
+    ]
+  },
+  "locale": "en",
+  "phase": "live",
+  "public_updated_at": "2026-11-26T13:38:35+00:00",
+  "publishing_app": "whitehall",
+  "publishing_request_id": "21-1795700315.602-10.13.21.12-2983",
+  "publishing_scheduled_at": "2026-04-06T00:01:00+01:00",
+  "rendering_app": "frontend",
+  "scheduled_publishing_delay_seconds": 7,
+  "schema_name": "detailed_guide",
+  "title": "How interest is calculated - Plan 2",
+  "updated_at": "2026-11-26T13:51:36+00:00",
+  "withdrawn_notice": {}
+}

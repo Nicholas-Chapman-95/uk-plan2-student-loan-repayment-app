@@ -1,0 +1,474 @@
+@import "tailwindcss";
+@import "basecoat-css";
+
+/* ==========================================================================
+   DESIGN.md Token Bridge — Hyper-Minimal Warm Editorial (nick-chapman.co.uk)
+   Maps Basecoat UI / shadcn variables 1-to-1 onto Nicholas's personal site.
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #fcfbf8;
+  --bg-surface: #ffffff;
+  --bg-terminal: #f6f3ec;
+  --bg-chip: #faf8f3;
+  --grid-line: rgba(24, 24, 27, 0.04);
+  --text-primary: #18181b;
+  --text-muted: #6e6b66;
+  --accent-brand: #b84a2b;
+  --accent-hover: #9e3c21;
+  --accent-soft: rgba(184, 74, 43, 0.11);
+  --border-hairline: #e7e4dd;
+  --wire: #d4cdc0;
+  --positive: #15803d;
+  --positive-soft: rgba(21, 128, 61, 0.11);
+  --negative: #b91c1c;
+  --negative-soft: rgba(185, 28, 28, 0.11);
+
+  /* Basecoat / shadcn semantic variables */
+  --background: #fcfbf8;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #b84a2b;
+  --primary-foreground: #fcfbf8;
+  --secondary: #f6f3ec;
+  --secondary-foreground: #18181b;
+  --muted: #f6f3ec;
+  --muted-foreground: #6e6b66;
+  --accent: #faf8f3;
+  --accent-foreground: #18181b;
+  --destructive: #b91c1c;
+  --destructive-foreground: #fcfbf8;
+  --border: #e7e4dd;
+  --input: #e7e4dd;
+  --ring: #b84a2b;
+  --radius: 0.625rem;
+}
+
+[data-theme="dark"],
+.dark {
+  --bg-canvas: #111214;
+  --bg-surface: #181a1d;
+  --bg-terminal: #16181c;
+  --bg-chip: #1f2228;
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --text-primary: #f4f4f5;
+  --text-muted: #9ca3af;
+  --accent-brand: #e06d4b;
+  --accent-hover: #eb8061;
+  --accent-soft: rgba(224, 109, 75, 0.18);
+  --border-hairline: #27272a;
+  --wire: #343842;
+  --positive: #4ade80;
+  --positive-soft: rgba(74, 222, 128, 0.14);
+  --negative: #f87171;
+  --negative-soft: rgba(248, 113, 113, 0.15);
+
+  --background: #111214;
+  --foreground: #f4f4f5;
+  --card: #181a1d;
+  --card-foreground: #f4f4f5;
+  --popover: #181a1d;
+  --popover-foreground: #f4f4f5;
+  --primary: #e06d4b;
+  --primary-foreground: #111214;
+  --secondary: #1f2228;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1f2228;
+  --muted-foreground: #9ca3af;
+  --accent: #1f2228;
+  --accent-foreground: #f4f4f5;
+  --destructive: #ef4444;
+  --destructive-foreground: #f4f4f5;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #e06d4b;
+}
+
+/* Strict 2-Font System: Inter + JetBrains Mono */
+html,
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Personal Site Chrome Parity */
+.site-header {
+  border-bottom: 1px solid var(--border-hairline);
+  background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.shell-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .shell-container {
+    padding: 0 1rem;
+  }
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 60px;
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 0.98rem;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.nav-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.site-nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  color: var(--accent-brand);
+}
+
+.theme-btn {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-chip);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-btn:hover {
+  border-color: var(--accent-brand);
+  color: var(--accent-brand);
+}
+
+/* Editorial Cards & Kickers */
+.editorial-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.kicker {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-brand);
+  font-weight: 600;
+}
+
+.mono-chip {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-chip);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  display: inline-block;
+}
+
+.status-dot.ready {
+  background: var(--positive);
+}
+
+.status-dot.error {
+  background: var(--negative);
+}
+
+/* Segmented Controls */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--bg-terminal);
+  border: 1px solid var(--border-hairline);
+  border-radius: 0.5rem;
+  gap: 2px;
+}
+
+.segmented button {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  padding: 0.34rem 0.68rem;
+  border-radius: 0.36rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.segmented button.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
+}
+
+/* Primary App Tabs */
+.app-tabs {
+  display: flex;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--border-hairline);
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+
+.app-tab {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.65rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-tab:hover {
+  color: var(--text-primary);
+}
+
+.app-tab.active {
+  color: var(--accent-brand);
+  border-bottom-color: var(--accent-brand);
+  font-weight: 600;
+}
+
+/* Custom Range Sliders */
+input[type="range"].plan2-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-hairline);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].plan2-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-brand);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+input[type="range"].plan2-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-brand);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+/* Decision Table Highlights */
+.scenario-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.scenario-table th,
+.scenario-table td {
+  padding: 0.72rem 0.85rem;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.scenario-table th {
+  font-weight: 600;
+  background: var(--bg-terminal);
+}
+
+.scenario-table td.num,
+.scenario-table th.num {
+  text-align: right;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.scenario-table .col-base {
+  background: var(--accent-soft);
+}
+
+.outcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+}
+
+.outcome-badge.clears {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.outcome-badge.writeoff {
+  background: var(--bg-chip);
+  color: var(--text-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+.outcome-badge.win {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.outcome-badge.lose {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+/* Code / SQL Viewer */
+.code-pane {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  background: var(--bg-terminal);
+  border: 1px solid var(--border-hairline);
+  border-radius: 0.5rem;
+  padding: 0.9rem;
+  overflow: auto;
+  max-height: 340px;
+  white-space: pre;
+  color: var(--text-primary);
+}
+
+/* Fix native select arrow doubling with Basecoat .select custom chevron */
+select.select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  padding-right: 2.1rem !important;
+  text-overflow: ellipsis;
+}
+
+#inspector-result-table th,
+#inspector-result-table td {
+  padding: 0.5rem 0.6rem;
+  white-space: nowrap;
+}
+
+/* Footer */
+.site-footer {
+  margin-top: 4rem;
+  border-top: 1px solid var(--border-hairline);
+  padding: 1.5rem 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.footer-link:hover {
+  color: var(--accent-brand);
+}
+
+.footer-icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 640px) {
+  .site-nav {
+    gap: 0.7rem;
+    font-size: 0.8rem;
+  }
+}

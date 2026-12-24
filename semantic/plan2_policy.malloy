@@ -1,0 +1,66 @@
+// UK Plan 2 Student Loan — Policy & Macro History Semantic Model
+// Built directly over the dbt DuckDB mart: dim_plan2_policy_monthly.parquet
+
+source: plan2_policy_monthly is duckdb.table('../web/public/data/dim_plan2_policy_monthly.parquet') extend {
+  dimension:
+    policy_era is
+      pick 'Pre-Repayment (2012–16)' when not is_repayment_era_active
+      pick 'Initial Launch (£21k–£26.6k)' when uk_tax_year < 2021
+      pick 'First Freeze (£27,295)' when uk_tax_year >= 2021 and uk_tax_year <= 2024
+      pick 'Uprated (2025–26)' when uk_tax_year = 2025
+      else 'Freeze Era (£29,385)'
+
+    cap_regime is
+      pick 'Flat PMR Cap (Cap < RPI)' when is_pmr_capped and min_rate_pct = max_rate_pct
+      pick 'Sliding-Scale PMR Cap' when is_pmr_capped and min_rate_pct < max_rate_pct
+      else 'Uncapped (RPI to RPI+3%)'
+
+  measure:
+    months_count is count()
+    capped_months is count() { where: is_pmr_capped }
+    pct_months_capped is count() { where: is_pmr_capped } / count()
+    avg_min_rate_pct is min_rate_pct.avg()
+    avg_max_rate_pct is max_rate_pct.avg()
+    peak_max_rate_pct is max_rate_pct.max()
+    avg_pmr_cap_saving_pp is pmr_max_rate_saving_pp.avg()
+    avg_real_max_rate_vs_cpih_pp is real_max_rate_vs_cpih_pp.avg()
+    avg_lower_threshold_nominal_gbp is lower_threshold_gbp.avg()
+    avg_lower_threshold_real_gbp is lower_threshold_real_latest_gbp.avg()
+    avg_rpi_cpih_wedge_pp is rpi_cpih_wedge_pp.avg()
+
+  view: by_tax_year is {
+    where: is_repayment_era_active
+    group_by: uk_tax_year
+    aggregate:
+      avg_lower_threshold_nominal_gbp
+      avg_lower_threshold_real_gbp
+      avg_min_rate_pct
+      avg_max_rate_pct
+      avg_pmr_cap_saving_pp
+      avg_real_max_rate_vs_cpih_pp
+      capped_months
+    order_by: uk_tax_year asc
+  }
+
+  view: by_cap_regime is {
+    group_by: cap_regime
+    aggregate:
+      months_count
+      avg_min_rate_pct
+      avg_max_rate_pct
+      peak_max_rate_pct
+      avg_pmr_cap_saving_pp
+    order_by: months_count desc
+  }
+
+  view: by_policy_era is {
+    group_by: policy_era
+    aggregate:
+      months_count
+      capped_months
+      avg_lower_threshold_nominal_gbp
+      avg_lower_threshold_real_gbp
+      avg_max_rate_pct
+      avg_rpi_cpih_wedge_pp
+  }
+}

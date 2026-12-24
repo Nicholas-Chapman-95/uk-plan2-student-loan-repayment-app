@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: dim_plan2_policy_monthly
+    description: "Monthly Plan 2 policy history (Sep 2012 – Aug 2027) joined with ONS RPI & CPIH for real-terms erosion and PMR cap analysis."
+    columns:
+      - name: month_date
+        tests: [not_null, unique]
+      - name: min_rate_pct
+        tests: [not_null]
+      - name: max_rate_pct
+        tests: [not_null]
+
+  - name: fct_plan2_cohort_simulations
+    description: "7,776 simulated UK Plan 2 borrower journeys across balance, salary, cohort year, salary growth, threshold policy, and overpayment strategies."
+    columns:
+      - name: cohort_id
+        tests: [not_null, unique]
+      - name: total_repaid_real_gbp
+        tests: [not_null]
+      - name: net_wealth_delta_real_gbp
+        tests: [not_null]

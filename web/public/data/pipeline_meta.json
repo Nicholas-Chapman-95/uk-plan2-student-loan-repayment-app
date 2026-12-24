@@ -1,0 +1,126 @@
+{
+  "exported_at_utc": "2026-12-24T19:51:43.827965+00:00",
+  "active_policy": {
+    "lower_threshold_gbp": 29385,
+    "upper_threshold_gbp": 52885,
+    "monthly_threshold_gbp": 2448,
+    "rpi_pct": 4.1,
+    "pmr_cap_pct": 6.0,
+    "cap_end_date": "2027-08-31",
+    "sim_start_date": "2027-01-01"
+  },
+  "row_counts": {
+    "int_plan2_policy_intervals": 36,
+    "dim_plan2_policy_monthly": 180,
+    "fct_plan2_cohort_simulations": 7776,
+    "stg_govuk_plan2_worked_examples": 5
+  },
+  "worked_examples": [
+    {
+      "income_label": "\u00a329,385 or less",
+      "annual_income_gbp": 29385,
+      "govuk_uncapped_pct": 4.1,
+      "govuk_applied_pct": 4.1,
+      "model_applied_pct": 4.1,
+      "is_capped": false
+    },
+    {
+      "income_label": "\u00a335,000",
+      "annual_income_gbp": 35000,
+      "govuk_uncapped_pct": 4.82,
+      "govuk_applied_pct": 4.82,
+      "model_applied_pct": 4.82,
+      "is_capped": false
+    },
+    {
+      "income_label": "\u00a340,000",
+      "annual_income_gbp": 40000,
+      "govuk_uncapped_pct": 5.46,
+      "govuk_applied_pct": 5.46,
+      "model_applied_pct": 5.46,
+      "is_capped": false
+    },
+    {
+      "income_label": "\u00a345,000",
+      "annual_income_gbp": 45000,
+      "govuk_uncapped_pct": 6.09,
+      "govuk_applied_pct": 6.0,
+      "model_applied_pct": 6.0,
+      "is_capped": true
+    },
+    {
+      "income_label": "\u00a352,885 or more",
+      "annual_income_gbp": 52885,
+      "govuk_uncapped_pct": 7.1,
+      "govuk_applied_pct": 6.0,
+      "model_applied_pct": 6.0,
+      "is_capped": true
+    }
+  ],
+  "sources": {
+    "govuk_plan2_interest": {
+      "url": "https://www.gov.uk/api/content/guidance/how-interest-is-calculated-plan-2",
+      "publisher": "GOV.UK / SLC",
+      "description": "Plan 2 current & historical interest rates (2012\u2013present), PMR caps, and worked examples",
+      "fetched_at_utc": "2026-12-24T19:39:41.987707+00:00",
+      "sha256": "6d3bc8b71b9677d3d760a1490256fba1908e637660ffd720a11c718664257583",
+      "source_updated_at": "2026-11-26T13:38:35+00:00",
+      "snapshot_path": "govuk_plan2_interest.json"
+    },
+    "govuk_previous_thresholds": {
+      "url": "https://www.gov.uk/api/content/guidance/previous-annual-repayment-thresholds",
+      "publisher": "GOV.UK / SLC",
+      "description": "Historical annual student loan repayment thresholds (2016\u2013present)",
+      "fetched_at_utc": "2026-12-24T19:39:42.023449+00:00",
+      "sha256": "58ffbdf978662f784e9c16e9d74e8a607d06613da0237b9e78e698fb08ef0c57",
+      "source_updated_at": "2026-04-06T00:01:06+01:00",
+      "snapshot_path": "govuk_previous_thresholds.json"
+    },
+    "govuk_repaying_guide": {
+      "url": "https://www.gov.uk/api/content/repaying-your-student-loan",
+      "publisher": "GOV.UK / SLC",
+      "description": "Active Plan 2 thresholds, 9% repayment rate, and 30-year write-off rules",
+      "fetched_at_utc": "2026-12-24T19:39:42.087014+00:00",
+      "sha256": "0ce519cd059b7bd6dea7574e970a8e5f4a77b4cd10b3c80fe43b3f54a880958f",
+      "source_updated_at": "2024-10-18T13:50:42+01:00",
+      "snapshot_path": "govuk_repaying_guide.json"
+    },
+    "ons_rpi_yoy": {
+      "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/czbh/mm23/data",
+      "publisher": "ONS",
+      "description": "RPI All Items: 12-month percentage change (CZBH)",
+      "fetched_at_utc": "2026-12-24T19:39:42.178435+00:00",
+      "sha256": "e444a43099aded1492aab94f106319321121b257b33989e31bb26a1a49ffae0f",
+      "source_updated_at": "2026-12-16T00:00:00.000Z",
+      "snapshot_path": "ons_rpi_yoy.json"
+    },
+    "ons_rpi_index": {
+      "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/chaw/mm23/data",
+      "publisher": "ONS",
+      "description": "RPI All Items Index: Jan 1987=100 (CHAW)",
+      "fetched_at_utc": "2026-12-24T19:39:42.211726+00:00",
+      "sha256": "ef0822d6dfb3dd93fb9a3a9e2bf7d3e86b6e0c55d9d52c1a33e80ad2cda4fbe0",
+      "source_updated_at": "2026-12-16T00:00:00.000Z",
+      "snapshot_path": "ons_rpi_index.json"
+    },
+    "ons_cpih_yoy": {
+      "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/l55o/mm23/data",
+      "publisher": "ONS",
+      "description": "CPIH Annual Rate: All Items 2015=100 (L55O)",
+      "fetched_at_utc": "2026-12-24T19:39:42.234087+00:00",
+      "sha256": "a3b7ed6d1d6fc7bbc8dba5b3691266e16365e3a0376d73c41045448945fbdd34",
+      "source_updated_at": "2026-12-16T00:00:00.000Z",
+      "snapshot_path": "ons_cpih_yoy.json"
+    },
+    "ons_cpih_index": {
+      "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/l522/mm23/data",
+      "publisher": "ONS",
+      "description": "CPIH Index: All Items 2015=100 (L522)",
+      "fetched_at_utc": "2026-12-24T19:39:42.302307+00:00",
+      "sha256": "548d6a7a412cb2e5b50ef3f9e2d086375b931ec501ec38988aee3dd091429e21",
+      "source_updated_at": "2026-12-16T00:00:00.000Z",
+      "snapshot_path": "ons_cpih_index.json"
+    }
+  },
+  "parity_checked_cohorts": 6
+}
